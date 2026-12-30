@@ -1,0 +1,19 @@
+@import "tailwindcss";
+
+:root {
+  --doctrail-navy: #0f2942;
+  --doctrail-navy-hover: #173a5c;
+  --doctrail-navy-active: #1e4b75;
+  --doctrail-bg: #f4f6f9;
+  --doctrail-surface: #ffffff;
+  --doctrail-border: #e2e8f0;
+  --doctrail-primary: #1d4ed8;
+}
+
+@layer base {
+  body {
+    font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+    background-color: var(--doctrail-bg);
+    color: #0f172a;
+  }
+}
