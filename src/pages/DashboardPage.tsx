@@ -8,10 +8,14 @@ import {
   Clock,
   CheckCircle2,
   FolderOpen,
+  Activity,
 } from "lucide-react";
 import { Card, CardContent, CardHeader } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { getDatabaseHealth } from "@/services/tauri";
+import { formatDateTime, getDashboardSummary } from "@/services/documents";
+import type { DashboardSummary } from "@/types/documents";
 import type {
   AppStatus,
   DatabaseHealth,
@@ -21,19 +25,27 @@ import type {
 interface DashboardPageProps {
   appStatus: AppStatus | null;
   onNavigate: (section: NavSectionId) => void;
+  onOpenDocument: (documentId: string) => void;
 }
 
-export function DashboardPage({ appStatus, onNavigate }: DashboardPageProps) {
+export function DashboardPage({
+  appStatus,
+  onNavigate,
+  onOpenDocument,
+}: DashboardPageProps) {
   const [dbHealth, setDbHealth] = useState<DatabaseHealth | null>(null);
+  const [summary, setSummary] = useState<DashboardSummary | null>(null);
 
   useEffect(() => {
     let mounted = true;
-    getDatabaseHealth()
-      .then((health) => {
-        if (mounted) setDbHealth(health);
+    Promise.all([getDatabaseHealth(), getDashboardSummary()])
+      .then(([health, dash]) => {
+        if (!mounted) return;
+        setDbHealth(health);
+        setSummary(dash);
       })
       .catch(() => {
-        // Handled gracefully if running in browser preview
+        // Handled gracefully in browser preview
       });
     return () => {
       mounted = false;
@@ -43,31 +55,38 @@ export function DashboardPage({ appStatus, onNavigate }: DashboardPageProps) {
   const summaryCards = [
     {
       label: "Total Documents",
-      value: dbHealth ? String(dbHealth.documentCount) : "—",
-      badge: "SQLite",
+      value: summary ? String(summary.totalDocuments) : "—",
+      badge: "Registry",
       variant: "neutral" as const,
       icon: FolderOpen,
     },
     {
-      label: "Movement Logs",
-      value: dbHealth ? String(dbHealth.movementLogCount) : "—",
-      badge: "Append-Only",
+      label: "Currently Out",
+      value: summary ? String(summary.currentlyOut) : "—",
+      badge: "OUT / Released",
       variant: "out" as const,
       icon: ArrowUpRight,
     },
     {
-      label: "Tracking Slips Printed",
-      value: dbHealth ? String(dbHealth.printLogCount) : "—",
-      badge: "print_logs",
+      label: "Received / Returned",
+      value: summary ? String(summary.receivedReturned) : "—",
+      badge: "IN / Received",
       variant: "in" as const,
       icon: CheckCircle2,
     },
     {
-      label: "PR Control Sources",
-      value: dbHealth ? String(dbHealth.sheetSourceCount) : "—",
-      badge: "Google Sheets",
+      label: "Pending / In Process",
+      value: summary ? String(summary.pendingInProcess) : "—",
+      badge: "Pending",
       variant: "pending" as const,
       icon: Clock,
+    },
+    {
+      label: "Recently Updated (7d)",
+      value: summary ? String(summary.recentlyUpdated) : "—",
+      badge: "Activity",
+      variant: "navy" as const,
+      icon: Activity,
     },
   ];
 
@@ -81,7 +100,7 @@ export function DashboardPage({ appStatus, onNavigate }: DashboardPageProps) {
           </h2>
           <p className="text-xs text-slate-500">
             {dbHealth
-              ? `Live counts from local SQLite database (schema v${dbHealth.schemaVersion}, integrity: ${dbHealth.integrityMessage}).`
+              ? `Live statistics from local SQLite database (schema v${dbHealth.schemaVersion}, integrity: ${dbHealth.integrityMessage}).`
               : "Connect via Tauri desktop runtime to inspect live SQLite database metrics."}
           </p>
         </div>
@@ -123,19 +142,19 @@ export function DashboardPage({ appStatus, onNavigate }: DashboardPageProps) {
       </div>
 
       {/* Live SQLite summary cards */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         {summaryCards.map((card) => {
           const Icon = card.icon;
           return (
             <Card key={card.label}>
-              <CardContent className="p-5">
+              <CardContent className="p-4">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-medium text-slate-500">
                     {card.label}
                   </span>
                   <Icon className="h-4 w-4 text-slate-400" />
                 </div>
-                <div className="mt-3 flex items-baseline justify-between">
+                <div className="mt-3 flex items-baseline justify-between gap-2">
                   <span className="text-2xl font-bold text-slate-900">
                     {card.value}
                   </span>
@@ -147,6 +166,116 @@ export function DashboardPage({ appStatus, onNavigate }: DashboardPageProps) {
         })}
       </div>
 
+      {/* Documents Outside + Latest Registered */}
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <h3 className="text-sm font-semibold text-slate-900">
+              Documents Currently Outside BAC Office
+            </h3>
+          </CardHeader>
+          <div className="divide-y divide-slate-100">
+            {!summary || summary.documentsOutside.length === 0 ? (
+              <p className="px-5 py-8 text-center text-xs text-slate-500">
+                No documents are currently marked OUT.
+              </p>
+            ) : (
+              summary.documentsOutside.map((doc) => (
+                <div
+                  key={doc.id}
+                  onClick={() => onOpenDocument(doc.id)}
+                  className="flex cursor-pointer items-center justify-between px-5 py-3 hover:bg-blue-50/50"
+                >
+                  <div className="min-w-0">
+                    <p className="font-mono text-sm font-semibold text-[#0f2942]">
+                      {doc.prNumber}
+                    </p>
+                    <p className="truncate text-xs text-slate-600">
+                      {doc.currentLocationName} · Holder:{" "}
+                      {doc.currentHolderName}
+                    </p>
+                  </div>
+                  <StatusBadge status={doc.status} />
+                </div>
+              ))
+            )}
+          </div>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <h3 className="text-sm font-semibold text-slate-900">
+              Latest Registered PRs
+            </h3>
+          </CardHeader>
+          <div className="divide-y divide-slate-100">
+            {!summary || summary.latestRegistered.length === 0 ? (
+              <p className="px-5 py-8 text-center text-xs text-slate-500">
+                No PRs registered yet. Register a PR in Documents or sync from
+                Google Sheets.
+              </p>
+            ) : (
+              summary.latestRegistered.map((doc) => (
+                <div
+                  key={doc.id}
+                  onClick={() => onOpenDocument(doc.id)}
+                  className="flex cursor-pointer items-center justify-between px-5 py-3 hover:bg-blue-50/50"
+                >
+                  <div className="min-w-0">
+                    <p className="font-mono text-sm font-semibold text-[#0f2942]">
+                      {doc.prNumber}
+                    </p>
+                    <p className="truncate text-xs text-slate-600">
+                      {doc.requestingOffice} — {doc.particulars}
+                    </p>
+                  </div>
+                  <span className="ml-3 shrink-0 text-xs text-slate-500">
+                    {formatDateTime(doc.createdAt)}
+                  </span>
+                </div>
+              ))
+            )}
+          </div>
+        </Card>
+      </div>
+
+      {/* Recent Document Activity */}
+      <Card>
+        <CardHeader>
+          <h3 className="text-sm font-semibold text-slate-900">
+            Recent Document Activity
+          </h3>
+        </CardHeader>
+        <div className="divide-y divide-slate-100">
+          {!summary || summary.recentMovements.length === 0 ? (
+            <p className="px-5 py-8 text-center text-xs text-slate-500">
+              No movement activity recorded yet.
+            </p>
+          ) : (
+            summary.recentMovements.map((m) => (
+              <div
+                key={m.id}
+                onClick={() => onOpenDocument(m.documentId)}
+                className="flex cursor-pointer items-center justify-between px-5 py-3 text-sm hover:bg-blue-50/50"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <StatusBadge status={m.movementType} />
+                  <span className="font-mono font-semibold text-[#0f2942]">
+                    {m.prNumber}
+                  </span>
+                  <span className="truncate text-xs text-slate-600">
+                    {m.origin} → {m.destination} (Rec: {m.receivedBy || "—"})
+                  </span>
+                </div>
+                <span className="ml-3 shrink-0 text-xs text-slate-500">
+                  {formatDateTime(m.createdAt)}
+                </span>
+              </div>
+            ))
+          )}
+        </div>
+      </Card>
+
       {/* System & Database Health */}
       <Card>
         <CardHeader>
@@ -157,7 +286,7 @@ export function DashboardPage({ appStatus, onNavigate }: DashboardPageProps) {
             <Badge variant={dbHealth?.integrityOk ? "in" : "navy"}>
               {dbHealth?.integrityOk
                 ? `SQLite Ready · Schema v${dbHealth.schemaVersion}`
-                : "Step 2 · SQLite Initialized"}
+                : "SQLite Local Mode"}
             </Badge>
           </div>
         </CardHeader>

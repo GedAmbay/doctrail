@@ -6,6 +6,9 @@ import type { AppStatus, NavSectionId } from "@/types/navigation";
 
 export function App() {
   const [activeSection, setActiveSection] = useState<NavSectionId>("dashboard");
+  const [selectedDocumentId, setSelectedDocumentId] = useState<string | null>(
+    null
+  );
   const [isOnline, setIsOnline] = useState<boolean>(() =>
     typeof navigator !== "undefined" ? navigator.onLine : true
   );
@@ -39,17 +42,31 @@ export function App() {
     };
   }, []);
 
+  const handleSelectSection = (section: NavSectionId) => {
+    setSelectedDocumentId(null);
+    setActiveSection(section);
+  };
+
+  const handleOpenPrintSlip = (_documentId: string) => {
+    setSelectedDocumentId(null);
+    setActiveSection("tracking-slip-printing");
+  };
+
   return (
     <AppShell
       activeSection={activeSection}
-      onSelectSection={setActiveSection}
+      onSelectSection={handleSelectSection}
       isOnline={isOnline}
       appStatus={appStatus}
     >
       <ModuleView
         section={activeSection}
+        selectedDocumentId={selectedDocumentId}
         appStatus={appStatus}
-        onNavigate={setActiveSection}
+        onNavigate={handleSelectSection}
+        onOpenDocument={(id) => setSelectedDocumentId(id)}
+        onCloseDocument={() => setSelectedDocumentId(null)}
+        onOpenPrintSlip={handleOpenPrintSlip}
       />
     </AppShell>
   );

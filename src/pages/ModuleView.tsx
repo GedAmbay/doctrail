@@ -1,65 +1,64 @@
 import {
-  Archive,
-  ArrowLeftRight,
   BarChart3,
   DatabaseBackup,
   FileSpreadsheet,
-  FileText,
   Printer,
-  ScanBarcode,
   Settings,
   Users,
 } from "lucide-react";
 import { ModulePlaceholder } from "@/components/ui/ModulePlaceholder";
 import { DashboardPage } from "@/pages/DashboardPage";
+import { DocumentsPage } from "@/pages/DocumentsPage";
+import { DocumentDetailPage } from "@/pages/DocumentDetailPage";
+import { ScanBarcodePage } from "@/pages/ScanBarcodePage";
+import { MovementHistoryPage } from "@/pages/MovementHistoryPage";
+import { ArchivesPage } from "@/pages/ArchivesPage";
 import type { AppStatus, NavSectionId } from "@/types/navigation";
 
 interface ModuleViewProps {
   section: NavSectionId;
+  selectedDocumentId: string | null;
   appStatus: AppStatus | null;
   onNavigate: (section: NavSectionId) => void;
+  onOpenDocument: (documentId: string) => void;
+  onCloseDocument: () => void;
+  onOpenPrintSlip: (documentId: string) => void;
 }
 
 export function ModuleView({
   section,
+  selectedDocumentId,
   appStatus,
   onNavigate,
+  onOpenDocument,
+  onCloseDocument,
+  onOpenPrintSlip,
 }: ModuleViewProps) {
+  if (selectedDocumentId) {
+    return (
+      <DocumentDetailPage
+        documentId={selectedDocumentId}
+        onBack={onCloseDocument}
+        onOpenPrintSlip={onOpenPrintSlip}
+      />
+    );
+  }
+
   switch (section) {
     case "dashboard":
-      return <DashboardPage appStatus={appStatus} onNavigate={onNavigate} />;
+      return (
+        <DashboardPage
+          appStatus={appStatus}
+          onNavigate={onNavigate}
+          onOpenDocument={onOpenDocument}
+        />
+      );
 
     case "documents":
-      return (
-        <ModulePlaceholder
-          icon={<FileText className="h-5 w-5" />}
-          title="Documents Registry"
-          description="Central registry of controlled Purchase Requests with official YY-MM-001 PR numbers."
-          plannedStep="Step 3"
-          capabilities={[
-            "Search by PR number, requesting office, particulars, holder, or location",
-            "Filter by control year, month, status, location, and date",
-            "Document Details view with movement form and direct Tracking Slip printing",
-            "Strict duplicate PR prevention across all control years",
-          ]}
-        />
-      );
+      return <DocumentsPage onOpenDocument={onOpenDocument} />;
 
     case "scan-barcode":
-      return (
-        <ModulePlaceholder
-          icon={<ScanBarcode className="h-5 w-5" />}
-          title="Scan Barcode"
-          description="Keyboard-wedge USB HID barcode scanner workflow for fast document lookup and movement logging."
-          plannedStep="Step 3"
-          capabilities={[
-            "Auto-focused scanner input with Enter suffix handling",
-            "Automatic PR lookup by Code 128 barcode value (e.g. 27-01-001)",
-            "Duplicate scan debouncing and clear unregistered barcode prompts",
-            "Manual PR number search fallback",
-          ]}
-        />
-      );
+      return <ScanBarcodePage onOpenDocument={onOpenDocument} />;
 
     case "tracking-slip-printing":
       return (
@@ -78,20 +77,7 @@ export function ModuleView({
       );
 
     case "movement-history":
-      return (
-        <ModulePlaceholder
-          icon={<ArrowLeftRight className="h-5 w-5" />}
-          title="Movement History"
-          description="Append-only custody log for IN and OUT physical document movements."
-          plannedStep="Step 3"
-          capabilities={[
-            "Transactional movement recording updating document location and holder together",
-            "Automatic system timestamps and logged-in employee attribution",
-            "Non-destructive correction and void workflow preserving original records",
-            "Strictly separated from tracking slip print_logs",
-          ]}
-        />
-      );
+      return <MovementHistoryPage onOpenDocument={onOpenDocument} />;
 
     case "pr-control-sources":
       return (
@@ -110,20 +96,7 @@ export function ModuleView({
       );
 
     case "archives":
-      return (
-        <ModulePlaceholder
-          icon={<Archive className="h-5 w-5" />}
-          title="Archives"
-          description="Browse and export historical PR records from previous annual control years."
-          plannedStep="Step 3"
-          capabilities={[
-            "Filter by archived control years (e.g. PR Control 2026 — Archived)",
-            "Full read access to historical barcodes, movement logs, and print logs",
-            "Preserves all records permanently when a new annual spreadsheet becomes active",
-            "Export historical summaries to CSV/Excel",
-          ]}
-        />
-      );
+      return <ArchivesPage onOpenDocument={onOpenDocument} />;
 
     case "reports":
       return (
