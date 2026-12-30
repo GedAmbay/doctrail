@@ -135,7 +135,7 @@ mod tests {
             .with_conn(|conn| get_database_health(conn, ":memory:"))
             .expect("health query should succeed");
 
-        assert_eq!(health.schema_version, 1);
+        assert_eq!(health.schema_version, 2);
         assert!(health.integrity_ok);
         assert!(health.foreign_keys_enabled);
         assert_eq!(health.document_count, 0);

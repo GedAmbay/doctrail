@@ -1,8 +1,6 @@
 import {
   BarChart3,
   DatabaseBackup,
-  FileSpreadsheet,
-  Printer,
   Settings,
   Users,
 } from "lucide-react";
@@ -11,13 +9,17 @@ import { DashboardPage } from "@/pages/DashboardPage";
 import { DocumentsPage } from "@/pages/DocumentsPage";
 import { DocumentDetailPage } from "@/pages/DocumentDetailPage";
 import { ScanBarcodePage } from "@/pages/ScanBarcodePage";
+import { TrackingSlipPrintingPage } from "@/pages/TrackingSlipPrintingPage";
 import { MovementHistoryPage } from "@/pages/MovementHistoryPage";
+import { PrControlSourcesPage } from "@/pages/PrControlSourcesPage";
 import { ArchivesPage } from "@/pages/ArchivesPage";
 import type { AppStatus, NavSectionId } from "@/types/navigation";
 
 interface ModuleViewProps {
   section: NavSectionId;
   selectedDocumentId: string | null;
+  printDocumentId: string | null;
+  isOnline: boolean;
   appStatus: AppStatus | null;
   onNavigate: (section: NavSectionId) => void;
   onOpenDocument: (documentId: string) => void;
@@ -28,6 +30,8 @@ interface ModuleViewProps {
 export function ModuleView({
   section,
   selectedDocumentId,
+  printDocumentId,
+  isOnline,
   appStatus,
   onNavigate,
   onOpenDocument,
@@ -62,17 +66,9 @@ export function ModuleView({
 
     case "tracking-slip-printing":
       return (
-        <ModulePlaceholder
-          icon={<Printer className="h-5 w-5" />}
-          title="Tracking Slip Printing"
-          description="Core A4 document tracking slip generator, previewer, and Windows printing module."
-          plannedStep="Step 4"
-          capabilities={[
-            "Local Code 128 barcode generation from existing official PR numbers",
-            "A4 printable tracking slip preview with office header and movement table",
-            "Windows printer selection, direct printing, reprinting, and batch printing",
-            "Separate print_logs history (reprints never duplicate records or barcodes)",
-          ]}
+        <TrackingSlipPrintingPage
+          initialDocumentId={printDocumentId}
+          onOpenDocument={onOpenDocument}
         />
       );
 
@@ -81,17 +77,9 @@ export function ModuleView({
 
     case "pr-control-sources":
       return (
-        <ModulePlaceholder
-          icon={<FileSpreadsheet className="h-5 w-5" />}
-          title="PR Control Sources (Google Sheets)"
-          description="Native Google Sheets API integration for annual PR Control spreadsheets."
-          plannedStep="Step 5"
-          capabilities={[
-            "Google OAuth 2.0 sign-in with Windows Credential Manager token storage",
-            "Multi-year spreadsheet registry keyed by immutable Google Spreadsheet ID",
-            "Worksheet/tab selection and configurable column mappings",
-            "Sync new PRs, detect duplicates, review source changes (no silent overwrites), and log sync_logs",
-          ]}
+        <PrControlSourcesPage
+          isOnline={isOnline}
+          onOpenDocument={onOpenDocument}
         />
       );
 

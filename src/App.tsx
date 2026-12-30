@@ -9,6 +9,7 @@ export function App() {
   const [selectedDocumentId, setSelectedDocumentId] = useState<string | null>(
     null
   );
+  const [printDocumentId, setPrintDocumentId] = useState<string | null>(null);
   const [isOnline, setIsOnline] = useState<boolean>(() =>
     typeof navigator !== "undefined" ? navigator.onLine : true
   );
@@ -44,11 +45,15 @@ export function App() {
 
   const handleSelectSection = (section: NavSectionId) => {
     setSelectedDocumentId(null);
+    if (section !== "tracking-slip-printing") {
+      setPrintDocumentId(null);
+    }
     setActiveSection(section);
   };
 
-  const handleOpenPrintSlip = (_documentId: string) => {
+  const handleOpenPrintSlip = (documentId: string) => {
     setSelectedDocumentId(null);
+    setPrintDocumentId(documentId);
     setActiveSection("tracking-slip-printing");
   };
 
@@ -62,6 +67,8 @@ export function App() {
       <ModuleView
         section={activeSection}
         selectedDocumentId={selectedDocumentId}
+        printDocumentId={printDocumentId}
+        isOnline={isOnline}
         appStatus={appStatus}
         onNavigate={handleSelectSection}
         onOpenDocument={(id) => setSelectedDocumentId(id)}

@@ -186,6 +186,39 @@ const MIGRATIONS: &[Migration] = &[Migration {
         CREATE INDEX IF NOT EXISTS idx_audit_logs_entity_created
             ON audit_logs (entity_type, entity_id, created_at DESC);
     "#,
+},
+Migration {
+    version: 2,
+    name: "0002_sync_change_reviews",
+    sql: r#"
+        -- Pending Google Sheets metadata changes requiring user review (never silently overwrite)
+        CREATE TABLE IF NOT EXISTS sync_change_reviews (
+            id TEXT PRIMARY KEY,
+            document_id TEXT NOT NULL,
+            source_id TEXT,
+            sync_log_id TEXT,
+            pr_number TEXT NOT NULL,
+            source_row_reference TEXT,
+            incoming_requesting_office TEXT NOT NULL DEFAULT '',
+            incoming_particulars TEXT NOT NULL DEFAULT '',
+            incoming_amount REAL,
+            current_requesting_office TEXT NOT NULL DEFAULT '',
+            current_particulars TEXT NOT NULL DEFAULT '',
+            current_amount REAL,
+            status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected')),
+            reviewed_by TEXT,
+            reviewed_at TEXT,
+            created_at TEXT NOT NULL,
+            FOREIGN KEY (document_id) REFERENCES documents(id) ON DELETE CASCADE,
+            FOREIGN KEY (source_id) REFERENCES google_sheets_sources(id) ON DELETE SET NULL,
+            FOREIGN KEY (sync_log_id) REFERENCES sync_logs(id) ON DELETE SET NULL
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_sync_change_reviews_status
+            ON sync_change_reviews (status, created_at DESC);
+        CREATE INDEX IF NOT EXISTS idx_sync_change_reviews_document
+            ON sync_change_reviews (document_id);
+    "#,
 }];
 
 /// Runs all unapplied migrations inside transactions and seeds essential
