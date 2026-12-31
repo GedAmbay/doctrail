@@ -4,6 +4,12 @@ pub mod models;
 pub mod services;
 pub mod validation;
 
+use commands::admin::{
+    authenticate_user, create_app_location, create_manual_backup, create_user,
+    delete_app_location, get_auto_backup_enabled, get_backups_directory, get_reports_summary,
+    list_app_locations, list_audit_logs, list_backups, list_users, reset_user_password,
+    restore_from_backup, set_auto_backup_enabled, toggle_user_active,
+};
 use commands::documents::{
     find_document_by_barcode, get_dashboard_summary, get_document_detail, list_archive_years,
     list_documents, list_movement_history, record_movement, register_document, void_movement,
@@ -21,11 +27,15 @@ use commands::printing::{
 };
 use commands::system::{get_app_status, get_database_health};
 use db::Database;
+use services::backup::run_daily_auto_backup_if_needed;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let database =
         Database::open_default().expect("failed to initialize DocTrail SQLite database");
+
+    // Automatically create a daily backup if enabled in settings
+    run_daily_auto_backup_if_needed(&database);
 
     tauri::Builder::default()
         .manage(database)
@@ -61,7 +71,23 @@ pub fn run() {
             sync_google_sheet_source,
             list_pending_change_reviews,
             resolve_change_review,
-            list_sync_logs
+            list_sync_logs,
+            get_reports_summary,
+            list_users,
+            create_user,
+            toggle_user_active,
+            reset_user_password,
+            authenticate_user,
+            list_audit_logs,
+            list_app_locations,
+            create_app_location,
+            delete_app_location,
+            get_auto_backup_enabled,
+            set_auto_backup_enabled,
+            get_backups_directory,
+            list_backups,
+            create_manual_backup,
+            restore_from_backup
         ])
         .run(tauri::generate_context!())
         .expect("error while running DocTrail application");

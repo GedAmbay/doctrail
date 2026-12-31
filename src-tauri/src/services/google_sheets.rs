@@ -419,8 +419,10 @@ pub fn connect_google_account() -> Result<GoogleAuthStatus, String> {
 fn open_system_browser(url: &str) -> Result<(), String> {
     #[cfg(target_os = "windows")]
     {
-        std::process::Command::new("cmd")
-            .args(["/C", "start", "", url])
+        // Use rundll32 directly instead of `cmd /C start` so `&` query parameters
+        // in the OAuth URL are never truncated by cmd.exe.
+        std::process::Command::new("rundll32")
+            .args(["url.dll,FileProtocolHandler", url])
             .spawn()
             .map_err(|e| format!("Failed to open browser for Google sign-in: {e}"))?;
         Ok(())

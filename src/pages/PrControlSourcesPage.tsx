@@ -84,14 +84,13 @@ export function PrControlSourcesPage({
   const [availableTabs, setAvailableTabs] = useState<string[]>([]);
   const [loadingTabs, setLoadingTabs] = useState(false);
   const [tabName, setTabName] = useState("");
-  const [headerRow, setHeaderRow] = useState("1");
-  const [dataStartRow, setDataStartRow] = useState("2");
-  const [prCol, setPrCol] = useState("A");
-  const [officeCol, setOfficeCol] = useState("B");
-  const [particularsCol, setParticularsCol] = useState("C");
-  const [amountCol, setAmountCol] = useState("D");
-  const [dateCol, setDateCol] = useState("");
-  const [remarksCol, setRemarksCol] = useState("");
+  const [headerRow, setHeaderRow] = useState("8");
+  const [dataStartRow, setDataStartRow] = useState("9");
+  const [prCol, setPrCol] = useState("C");
+  const [officeCol, setOfficeCol] = useState("E");
+  const [particularsCol, setParticularsCol] = useState("D");
+  const [amountCol, setAmountCol] = useState("F");
+  const [dateCol, setDateCol] = useState("B");
 
   const [syncingSourceId, setSyncingSourceId] = useState<string | null>(null);
 
@@ -229,14 +228,13 @@ export function PrControlSourcesPage({
     setMappingSource(summary);
     const m = summary.activeMapping;
     setTabName(m?.tabName ?? summary.source.defaultTabName ?? "");
-    setHeaderRow(String(m?.headerRow ?? 1));
-    setDataStartRow(String(m?.dataStartRow ?? 2));
-    setPrCol(m?.prNumberCol ?? "A");
-    setOfficeCol(m?.requestingOfficeCol ?? "B");
-    setParticularsCol(m?.particularsCol ?? "C");
-    setAmountCol(m?.amountCol ?? "D");
-    setDateCol(m?.dateCol ?? "");
-    setRemarksCol(m?.remarksCol ?? "");
+    setHeaderRow(String(m?.headerRow ?? 8));
+    setDataStartRow(String(m?.dataStartRow ?? 9));
+    setPrCol(m?.prNumberCol ?? "C");
+    setOfficeCol(m?.requestingOfficeCol ?? "E");
+    setParticularsCol(m?.particularsCol ?? "D");
+    setAmountCol(m?.amountCol ?? "F");
+    setDateCol(m?.dateCol ?? "B");
     setAvailableTabs([]);
 
     if (auth.connected && isOnline) {
@@ -270,7 +268,6 @@ export function PrControlSourcesPage({
         particularsCol: particularsCol || undefined,
         amountCol: amountCol || undefined,
         dateCol: dateCol || undefined,
-        remarksCol: remarksCol || undefined,
       });
       setMappingSource(null);
       await loadAll();
@@ -986,56 +983,7 @@ export function PrControlSourcesPage({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-3 gap-3">
-                  <div>
-                    <label className="block text-xs font-medium text-slate-700">
-                      PR No. Col *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={prCol}
-                      onChange={(e) => setPrCol(e.target.value)}
-                      placeholder="A"
-                      className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-sm uppercase"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-medium text-slate-700">
-                      Office Col
-                    </label>
-                    <input
-                      type="text"
-                      value={officeCol}
-                      onChange={(e) => setOfficeCol(e.target.value)}
-                      placeholder="B"
-                      className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-sm uppercase"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-medium text-slate-700">
-                      Particulars Col
-                    </label>
-                    <input
-                      type="text"
-                      value={particularsCol}
-                      onChange={(e) => setParticularsCol(e.target.value)}
-                      placeholder="C"
-                      className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-sm uppercase"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-medium text-slate-700">
-                      Amount Col
-                    </label>
-                    <input
-                      type="text"
-                      value={amountCol}
-                      onChange={(e) => setAmountCol(e.target.value)}
-                      placeholder="D"
-                      className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-sm uppercase"
-                    />
-                  </div>
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                   <div>
                     <label className="block text-xs font-medium text-slate-700">
                       Date Col
@@ -1044,18 +992,55 @@ export function PrControlSourcesPage({
                       type="text"
                       value={dateCol}
                       onChange={(e) => setDateCol(e.target.value)}
+                      placeholder="B"
+                      className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-sm uppercase"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700">
+                      PR Number Col *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={prCol}
+                      onChange={(e) => setPrCol(e.target.value)}
+                      placeholder="C"
+                      className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-sm uppercase"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700">
+                      Project Title Col
+                    </label>
+                    <input
+                      type="text"
+                      value={particularsCol}
+                      onChange={(e) => setParticularsCol(e.target.value)}
+                      placeholder="D"
+                      className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-sm uppercase"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700">
+                      End User Col
+                    </label>
+                    <input
+                      type="text"
+                      value={officeCol}
+                      onChange={(e) => setOfficeCol(e.target.value)}
                       placeholder="E"
                       className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-sm uppercase"
                     />
                   </div>
                   <div>
                     <label className="block text-xs font-medium text-slate-700">
-                      Remarks Col
+                      ABC (Amount) Col
                     </label>
                     <input
                       type="text"
-                      value={remarksCol}
-                      onChange={(e) => setRemarksCol(e.target.value)}
+                      value={amountCol}
+                      onChange={(e) => setAmountCol(e.target.value)}
                       placeholder="F"
                       className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-sm uppercase"
                     />

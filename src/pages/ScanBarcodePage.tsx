@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AlertCircle,
   ExternalLink,
@@ -18,12 +18,15 @@ interface ScanBarcodePageProps {
   onOpenDocument: (documentId: string) => void;
 }
 
+const PR_PATTERN = /^\d{2}-\d{2}-\d{3,}$/;
+
 export function ScanBarcodePage({ onOpenDocument }: ScanBarcodePageProps) {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const lastScanRef = useRef<{ value: string; at: number }>({
     value: "",
     at: 0,
   });
+  const autoSubmitTimerRef = useRef<number | null>(null);
 
   const [scanInput, setScanInput] = useState("");
   const [searching, setSearching] = useState(false);
@@ -32,63 +35,140 @@ export function ScanBarcodePage({ onOpenDocument }: ScanBarcodePageProps) {
   const [error, setError] = useState<string | null>(null);
   const [recentScans, setRecentScans] = useState<DocumentRecord[]>([]);
 
+  const refocusScanner = useCallback(() => {
+    requestAnimationFrame(() => {
+      inputRef.current?.focus();
+    });
+  }, []);
+
   // Automatically focus the HID scanner input on page open
   useEffect(() => {
     inputRef.current?.focus();
   }, []);
 
-  const refocusScanner = () => {
-    requestAnimationFrame(() => {
-      inputRef.current?.focus();
-    });
-  };
+  const lookupCode = useCallback(
+    async (rawInput: string) => {
+      if (autoSubmitTimerRef.current !== null) {
+        window.clearTimeout(autoSubmitTimerRef.current);
+        autoSubmitTimerRef.current = null;
+      }
 
-  const handleScanSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const raw = scanInput.trim();
-    if (!raw) {
-      refocusScanner();
-      return;
-    }
-
-    // Prevent duplicate submissions from repeated Enter events within 600ms
-    const now = Date.now();
-    if (
-      lastScanRef.current.value.toLowerCase() === raw.toLowerCase() &&
-      now - lastScanRef.current.at < 600
-    ) {
-      setScanInput("");
-      refocusScanner();
-      return;
-    }
-    lastScanRef.current = { value: raw, at: now };
-
-    setSearching(true);
-    setError(null);
-    setNotFoundCode(null);
-    setLastScannedCode(raw);
-    setScanInput("");
-
-    try {
-      const doc = await findDocumentByBarcode(raw);
-      if (!doc) {
-        setNotFoundCode(raw);
+      // Strip accidental control characters / whitespace from HID scanners
+      const raw = rawInput.replace(/[\r\n\t]/g, "").trim();
+      if (!raw) {
+        refocusScanner();
         return;
       }
 
-      setRecentScans((prev) => [
-        doc,
-        ...prev.filter((item) => item.id !== doc.id),
-      ].slice(0, 6));
+      // Prevent duplicate submissions from repeated Enter/auto events within 700ms
+      const now = Date.now();
+      if (
+        lastScanRef.current.value.toLowerCase() === raw.toLowerCase() &&
+        now - lastScanRef.current.at < 700
+      ) {
+        setScanInput("");
+        refocusScanner();
+        return;
+      }
+      lastScanRef.current = { value: raw, at: now };
 
-      // Automatically open the matching document record
-      onOpenDocument(doc.id);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setSearching(false);
-      refocusScanner();
+      setSearching(true);
+      setError(null);
+      setNotFoundCode(null);
+      setLastScannedCode(raw);
+      setScanInput("");
+
+      try {
+        const doc = await findDocumentByBarcode(raw);
+        if (!doc) {
+          setNotFoundCode(raw);
+          return;
+        }
+
+        setRecentScans((prev) =>
+          [doc, ...prev.filter((item) => item.id !== doc.id)].slice(0, 6)
+        );
+
+        // Automatically open the matching document record
+        onOpenDocument(doc.id);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : String(err));
+      } finally {
+        setSearching(false);
+        refocusScanner();
+      }
+    },
+    [onOpenDocument, refocusScanner]
+  );
+
+  // If the scanner is NOT configured with an Enter suffix, auto-submit once a
+  // complete official PR number (YY-MM-NNN) finishes arriving (220ms idle).
+  useEffect(() => {
+    if (autoSubmitTimerRef.current !== null) {
+      window.clearTimeout(autoSubmitTimerRef.current);
+      autoSubmitTimerRef.current = null;
     }
+
+    const trimmed = scanInput.trim();
+    if (PR_PATTERN.test(trimmed)) {
+      autoSubmitTimerRef.current = window.setTimeout(() => {
+        void lookupCode(trimmed);
+      }, 220);
+    }
+
+    return () => {
+      if (autoSubmitTimerRef.current !== null) {
+        window.clearTimeout(autoSubmitTimerRef.current);
+      }
+    };
+  }, [scanInput, lookupCode]);
+
+  // Capture scanner keystrokes even if the input box lost focus
+  useEffect(() => {
+    const handleWindowKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const isOurInput = target === inputRef.current;
+
+      if (isOurInput) {
+        if (e.key === "Tab" && scanInput.trim()) {
+          e.preventDefault();
+          void lookupCode(scanInput);
+        }
+        return;
+      }
+
+      // Ignore if typing in another input/textarea
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+
+      if (e.key === "Enter" || e.key === "Tab") {
+        if (scanInput.trim()) {
+          e.preventDefault();
+          void lookupCode(scanInput);
+        }
+        return;
+      }
+
+      if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        inputRef.current?.focus();
+        setScanInput((prev) => prev + e.key);
+        e.preventDefault();
+      }
+    };
+
+    window.addEventListener("keydown", handleWindowKeyDown);
+    return () => window.removeEventListener("keydown", handleWindowKeyDown);
+  }, [scanInput, lookupCode]);
+
+  const handleScanSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    void lookupCode(scanInput);
   };
 
   return (
@@ -105,7 +185,8 @@ export function ScanBarcodePage({ onOpenDocument }: ScanBarcodePageProps) {
               </h2>
               <p className="text-xs text-slate-500">
                 Scan a Code 128 tracking slip barcode with your USB HID scanner
-                (Enter suffix), or type an official PR number manually.
+                (supports Enter, Tab, or auto-lookup without suffix), or type an
+                official PR number manually.
               </p>
             </div>
           </div>
@@ -121,7 +202,7 @@ export function ScanBarcodePage({ onOpenDocument }: ScanBarcodePageProps) {
                 autoComplete="off"
                 value={scanInput}
                 onChange={(e) => setScanInput(e.target.value)}
-                placeholder="Scan barcode or enter PR number (e.g. 26-01-001) and press Enter..."
+                placeholder="Scan barcode or enter PR number (e.g. 27-01-001)..."
                 className="w-full rounded-md border-2 border-[#0f2942]/30 bg-white py-3 pr-4 pl-10 font-mono text-base text-slate-900 placeholder:font-sans placeholder:text-sm placeholder:text-slate-400 focus:border-[#1d4ed8] focus:outline-none"
               />
             </div>
@@ -157,12 +238,13 @@ export function ScanBarcodePage({ onOpenDocument }: ScanBarcodePageProps) {
             </div>
           )}
 
-          <div className="flex items-center justify-between rounded-md bg-slate-50 px-3.5 py-2.5 text-xs text-slate-600">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-slate-50 px-3.5 py-2.5 text-xs text-slate-600">
             <span>
-              Scanner Mode: <strong>Keyboard-Wedge USB HID (Code 128)</strong>
+              Scanner Mode:{" "}
+              <strong>USB HID Keyboard-Wedge (Enter / Tab / Auto)</strong>
             </span>
             <span>
-              Last Input:{" "}
+              Last Received:{" "}
               <strong className="font-mono">{lastScannedCode ?? "—"}</strong>
             </span>
           </div>

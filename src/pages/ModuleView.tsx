@@ -1,10 +1,3 @@
-import {
-  BarChart3,
-  DatabaseBackup,
-  Settings,
-  Users,
-} from "lucide-react";
-import { ModulePlaceholder } from "@/components/ui/ModulePlaceholder";
 import { DashboardPage } from "@/pages/DashboardPage";
 import { DocumentsPage } from "@/pages/DocumentsPage";
 import { DocumentDetailPage } from "@/pages/DocumentDetailPage";
@@ -13,6 +6,10 @@ import { TrackingSlipPrintingPage } from "@/pages/TrackingSlipPrintingPage";
 import { MovementHistoryPage } from "@/pages/MovementHistoryPage";
 import { PrControlSourcesPage } from "@/pages/PrControlSourcesPage";
 import { ArchivesPage } from "@/pages/ArchivesPage";
+import { ReportsPage } from "@/pages/ReportsPage";
+import { UserManagementPage } from "@/pages/UserManagementPage";
+import { SettingsPage } from "@/pages/SettingsPage";
+import { BackupRestorePage } from "@/pages/BackupRestorePage";
 import type { AppStatus, NavSectionId } from "@/types/navigation";
 
 interface ModuleViewProps {
@@ -87,67 +84,15 @@ export function ModuleView({
       return <ArchivesPage onOpenDocument={onOpenDocument} />;
 
     case "reports":
-      return (
-        <ModulePlaceholder
-          icon={<BarChart3 className="h-5 w-5" />}
-          title="Reports"
-          description="Operational and compliance reporting backed directly by SQLite queries."
-          plannedStep="Step 6"
-          capabilities={[
-            "Total registered PRs by year and by requesting office",
-            "Documents currently outside the BAC office",
-            "Movement activity by date range, location, and status",
-            "Exportable report outputs",
-          ]}
-        />
-      );
+      return <ReportsPage onOpenDocument={onOpenDocument} />;
 
     case "user-management":
-      return (
-        <ModulePlaceholder
-          icon={<Users className="h-5 w-5" />}
-          title="User Management"
-          description="Single-computer BAC office accounts, roles, password hashing, and audit logs."
-          plannedStep="Step 6"
-          capabilities={[
-            "Administrator and Employee roles with active/inactive controls",
-            "Secure password hashing (Argon2) and local session handling",
-            "Audit logs for PR registrations, edits, and movement corrections",
-            "Attribution for Released By, Recorded By, and Printed By fields",
-          ]}
-        />
-      );
+      return <UserManagementPage />;
 
     case "settings":
-      return (
-        <ModulePlaceholder
-          icon={<Settings className="h-5 w-5" />}
-          title="Settings"
-          description="Application preferences, office configuration, and customizable tracking slip layout."
-          plannedStep="Step 6"
-          capabilities={[
-            "Office / organization name and default BAC office location",
-            "Managed list of requesting offices and document destinations",
-            "Tracking slip layout customization (header, fields, signature blocks)",
-            "Barcode, printer, and backup directory configuration",
-          ]}
-        />
-      );
+      return <SettingsPage />;
 
     case "backup-restore":
-      return (
-        <ModulePlaceholder
-          icon={<DatabaseBackup className="h-5 w-5" />}
-          title="Backup and Restore"
-          description="Local and external USB SQLite backup management with integrity verification."
-          plannedStep="Step 6"
-          capabilities={[
-            "Automatic daily SQLite backups to %APPDATA%\\DocTrail\\backups\\",
-            "Manual backup and export to external USB drive",
-            "SQLite PRAGMA integrity_check validation",
-            "Confirmed safe restore with pre-restore safety snapshot",
-          ]}
-        />
-      );
+      return <BackupRestorePage />;
   }
 }
