@@ -10,9 +10,11 @@ import {
 import { Card, CardContent, CardHeader } from "@/components/ui/Card";
 import {
   createManualBackup,
+  getAutoBackupEnabled,
   getBackupsDirectory,
   listBackups,
   restoreFromBackup,
+  setAutoBackupEnabled,
 } from "@/services/admin";
 import { getDatabaseHealth } from "@/services/tauri";
 import { formatDateTime } from "@/services/documents";
@@ -23,6 +25,7 @@ export function BackupRestorePage() {
   const [health, setHealth] = useState<DatabaseHealth | null>(null);
   const [backupDir, setBackupDir] = useState("");
   const [backups, setBackups] = useState<BackupFileInfo[]>([]);
+  const [autoBackup, setAutoBackup] = useState(true);
   const [usbDir, setUsbDir] = useState("");
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<{
@@ -35,14 +38,16 @@ export function BackupRestorePage() {
 
   const loadAll = useCallback(async () => {
     try {
-      const [h, dir, list] = await Promise.all([
+      const [h, dir, list, autoB] = await Promise.all([
         getDatabaseHealth(),
         getBackupsDirectory(),
         listBackups(),
+        getAutoBackupEnabled(),
       ]);
       setHealth(h);
       setBackupDir(dir);
       setBackups(list);
+      setAutoBackup(autoB);
     } catch (err) {
       setFeedback({
         type: "error",
@@ -163,6 +168,23 @@ export function BackupRestorePage() {
                 Sync Logs: <strong>{health?.syncLogCount ?? 0}</strong>
               </span>
             </div>
+            <label
+              htmlFor="backup-auto-daily"
+              className="flex cursor-pointer items-center gap-2.5 border-t border-slate-100 pt-3 text-xs font-medium text-slate-700"
+            >
+              <input
+                id="backup-auto-daily"
+                type="checkbox"
+                checked={autoBackup}
+                onChange={(e) => {
+                  const next = e.target.checked;
+                  setAutoBackup(next);
+                  void setAutoBackupEnabled(next);
+                }}
+                className="h-4 w-4 rounded border-slate-300 accent-[#1a6df5]"
+              />
+              Automatically create a daily backup on startup
+            </label>
             <div className="pt-2">
               <button
                 type="button"

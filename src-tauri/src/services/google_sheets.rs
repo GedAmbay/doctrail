@@ -1271,8 +1271,10 @@ pub fn sync_all_active_sources(conn: &mut Connection) -> Result<AutoSyncSummary,
                ON m.source_id = s.id AND m.is_active = 1
              WHERE s.status = 'active'",
         )?;
-        stmt.query_map([], |row| row.get(0))?
-            .collect::<Result<Vec<String>, _>>()?
+        let ids = stmt
+            .query_map([], |row| row.get(0))?
+            .collect::<Result<Vec<String>, _>>()?;
+        ids
     };
 
     let mut synced_sources = 0usize;

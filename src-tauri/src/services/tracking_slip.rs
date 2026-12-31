@@ -634,44 +634,52 @@ $pd.add_PrintPage({{
     $sfCenter = New-Object System.Drawing.StringFormat
     $sfCenter.Alignment = [System.Drawing.StringAlignment]::Center
 
-    $g.DrawString($s.office_name, $fOrg, [System.Drawing.Brushes]::Black, (New-Object System.Drawing.RectangleF($left, $y, $width, 22)), $sfCenter)
-    $y += 22
-    $g.DrawString($s.heading, $fHead, [System.Drawing.Brushes]::Black, (New-Object System.Drawing.RectangleF($left, $y, $width, 28)), $sfCenter)
+    $g.DrawString($s.office_name.ToUpper(), $fLabel, [System.Drawing.Brushes]::DimGray, (New-Object System.Drawing.RectangleF($left, $y, $width, 18)), $sfCenter)
+    $y += 18
+    $g.DrawString($s.heading.ToUpper(), $fHead, [System.Drawing.Brushes]::Black, (New-Object System.Drawing.RectangleF($left, $y, $width, 28)), $sfCenter)
     $y += 32
     $g.DrawLine($pen, $left, $y, $right, $y)
-    $y += 14
+    $g.DrawLine($pen, $left, $y + 3, $right, $y + 3)
+    $y += 22
 
-    # Metadata Box (Top — PR Number, End User, Amount, Particulars; no date registered or movement table)
-    $metaTop = $y
-    $metaHeight = if ($s.amount_text -ne "") {{ 190 }} else {{ 160 }}
-    $g.DrawRectangle($pen, $left, $metaTop, $width, $metaHeight)
+    # Clean 3-Column Summary Strip (PR Number · End User · ABC)
+    $sfRight = New-Object System.Drawing.StringFormat
+    $sfRight.Alignment = [System.Drawing.StringAlignment]::Far
+    $fPrBig = New-Object System.Drawing.Font("Consolas", 15, [System.Drawing.FontStyle]::Bold)
+    $fFieldVal = New-Object System.Drawing.Font("Segoe UI", 11, [System.Drawing.FontStyle]::Bold)
 
-    $g.DrawString("PR NUMBER:", $fLabel, [System.Drawing.Brushes]::Black, $left + 10, $y + 8)
-    $g.DrawString($s.pr_number, $fMono, [System.Drawing.Brushes]::Black, $left + 10, $y + 24)
-    $g.DrawLine($penThin, $left + 260, $metaTop, $left + 260, $metaTop + 50)
-    $g.DrawString("END USER / REQUESTING OFFICE:", $fLabel, [System.Drawing.Brushes]::Black, $left + 272, $y + 8)
-    $g.DrawString($s.requesting_office, $fVal, [System.Drawing.Brushes]::Black, $left + 272, $y + 26)
-    $y += 50
-    $g.DrawLine($penThin, $left, $y, $right, $y)
+    $g.DrawString("PR NUMBER", $fSmall, [System.Drawing.Brushes]::DimGray, $left, $y)
+    $g.DrawString($s.pr_number, $fPrBig, [System.Drawing.Brushes]::Black, $left, $y + 15)
+
+    $col2X = $left + 215
+    $g.DrawLine($penThin, $col2X - 16, $y, $col2X - 16, $y + 44)
+    $g.DrawString("END USER", $fSmall, [System.Drawing.Brushes]::DimGray, $col2X, $y)
+    $g.DrawString($s.requesting_office, $fFieldVal, [System.Drawing.Brushes]::Black, (New-Object System.Drawing.RectangleF($col2X, $y + 16, 290, 28)))
 
     if ($s.amount_text -ne "") {{
-        $g.DrawString("ABC / AMOUNT:", $fLabel, [System.Drawing.Brushes]::Black, $left + 10, $y + 7)
-        $g.DrawString($s.amount_text, $fVal, [System.Drawing.Brushes]::Black, $left + 135, $y + 6)
-        $y += 30
-        $g.DrawLine($penThin, $left, $y, $right, $y)
+        $col3X = $left + 530
+        $g.DrawLine($penThin, $col3X - 16, $y, $col3X - 16, $y + 44)
+        $g.DrawString("ABC", $fSmall, [System.Drawing.Brushes]::DimGray, (New-Object System.Drawing.RectangleF($col3X, $y, $right - $col3X, 16)), $sfRight)
+        $g.DrawString($s.amount_text, $fFieldVal, [System.Drawing.Brushes]::Black, (New-Object System.Drawing.RectangleF($col3X, $y + 16, $right - $col3X, 28)), $sfRight)
     }}
 
-    $g.DrawString("PROJECT TITLE / PARTICULARS:", $fLabel, [System.Drawing.Brushes]::Black, $left + 10, $y + 8)
-    $g.DrawString($s.particulars, $fVal, [System.Drawing.Brushes]::Black, (New-Object System.Drawing.RectangleF($left + 10, $y + 26, $width - 20, 74)))
-    $y = $metaTop + $metaHeight + 28
+    $y += 56
+    $g.DrawLine($penThin, $left, $y, $right, $y)
+    $y += 16
+
+    # Project Title / Particulars
+    $g.DrawString("PROJECT TITLE / PARTICULARS", $fSmall, [System.Drawing.Brushes]::DimGray, $left, $y)
+    $y += 18
+    $g.DrawString($s.particulars, $fVal, [System.Drawing.Brushes]::Black, (New-Object System.Drawing.RectangleF($left, $y, $width, 72)))
+    $y += 88
 
     # Code 128 Barcode centered at the bottom
     $totalMods = 0
     foreach ($m in $s.barcode_modules) {{ $totalMods += [int]$m }}
-    $modW = [Math]::Min(2.5, ($width - 120.0) / [Math]::Max(1, $totalMods))
+    $modW = [Math]::Min(2.4, ($width - 160.0) / [Math]::Max(1, $totalMods))
     $bcW = $totalMods * $modW
     $bx = $left + ($width - $bcW) / 2.0
-    $bcH = 68
+    $bcH = 64
     for ($i = 0; $i -lt $s.barcode_modules.Count; $i++) {{
         $mw = [double]$s.barcode_modules[$i] * $modW
         if (($i % 2) -eq 0) {{
@@ -681,12 +689,12 @@ $pd.add_PrintPage({{
     }}
     $y += $bcH + 6
     $g.DrawString($s.pr_number, $fMono, [System.Drawing.Brushes]::Black, (New-Object System.Drawing.RectangleF($left, $y, $width, 22)), $sfCenter)
-    $y += 34
+    $y += 32
 
-    # Reminder Footer (fits cleanly within Half-A4 height ~540)
+    # Reminder Footer (fits cleanly within Half-A4 height ~520)
     $g.DrawLine($penThin, $left, $y, $right, $y)
     $y += 8
-    $g.DrawString($s.footer_note, $fLabel, [System.Drawing.Brushes]::Black, (New-Object System.Drawing.RectangleF($left, $y, $width, 26)), $sfCenter)
+    $g.DrawString($s.footer_note.ToUpper(), $fSmall, [System.Drawing.Brushes]::DimGray, (New-Object System.Drawing.RectangleF($left, $y, $width, 24)), $sfCenter)
 
     $script:idx++
     $e.HasMorePages = ($script:idx -lt $slips.Count)

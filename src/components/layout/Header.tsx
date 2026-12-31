@@ -8,6 +8,15 @@ interface HeaderProps {
 }
 
 export function Header({ currentItem, isOnline, appStatus }: HeaderProps) {
+  const displayTitle =
+    currentItem.id === "tracking-slip-printing" ||
+    currentItem.id === "movement-history"
+      ? "Documents"
+      : currentItem.id === "user-management" ||
+          currentItem.id === "backup-restore"
+        ? "Settings"
+        : currentItem.label;
+
   return (
     <header className="flex shrink-0 items-end justify-between px-6 pt-5 pb-3">
       <div className="min-w-0">
@@ -16,7 +25,7 @@ export function Header({ currentItem, isOnline, appStatus }: HeaderProps) {
           <span>{currentItem.group}</span>
         </div>
         <h1 className="truncate text-[26px] font-bold tracking-tight text-[#141418]">
-          {currentItem.label}
+          {displayTitle}
         </h1>
       </div>
 

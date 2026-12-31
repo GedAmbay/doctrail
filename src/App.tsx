@@ -13,6 +13,7 @@ export function App() {
     null
   );
   const [printDocumentId, setPrintDocumentId] = useState<string | null>(null);
+  const [documentsStatusFilter, setDocumentsStatusFilter] = useState<string>("");
   const [isOnline, setIsOnline] = useState<boolean>(() =>
     typeof navigator !== "undefined" ? navigator.onLine : true
   );
@@ -87,10 +88,16 @@ export function App() {
     };
   }, []);
 
-  const handleSelectSection = (section: NavSectionId) => {
+  const handleSelectSection = (
+    section: NavSectionId,
+    statusFilter?: string
+  ) => {
     setSelectedDocumentId(null);
     if (section !== "tracking-slip-printing") {
       setPrintDocumentId(null);
+    }
+    if (section === "documents") {
+      setDocumentsStatusFilter(statusFilter ?? "");
     }
     setActiveSection(section);
   };
@@ -112,6 +119,7 @@ export function App() {
         section={activeSection}
         selectedDocumentId={selectedDocumentId}
         printDocumentId={printDocumentId}
+        documentsStatusFilter={documentsStatusFilter}
         isOnline={isOnline}
         appStatus={appStatus}
         onNavigate={handleSelectSection}

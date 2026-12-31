@@ -10,13 +10,11 @@ import {
   ChevronRight,
   ChevronUp,
   Download,
-  FileSpreadsheet,
+  Hash,
   Info,
   MapPin,
   MessageSquare,
   Search,
-  Tag,
-  User,
 } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { StatusBadge } from "@/components/ui/StatusBadge";
@@ -33,6 +31,7 @@ import type {
 import { cn } from "@/lib/utils";
 
 interface DocumentsPageProps {
+  initialStatus?: string;
   onOpenDocument: (documentId: string) => void;
 }
 
@@ -60,11 +59,19 @@ const STATUS_LABELS: Record<string, string> = {
   attention: "Needs Attention",
 };
 
-export function DocumentsPage({ onOpenDocument }: DocumentsPageProps) {
+export function DocumentsPage({
+  initialStatus = "",
+  onOpenDocument,
+}: DocumentsPageProps) {
   const [search, setSearch] = useState("");
   const [controlYear, setControlYear] = useState("");
   const [controlMonth, setControlMonth] = useState("");
-  const [status, setStatus] = useState("");
+  const [status, setStatus] = useState(initialStatus);
+
+  useEffect(() => {
+    setStatus(initialStatus);
+    setPage(1);
+  }, [initialStatus]);
   const [sortBy, setSortBy] =
     useState<ListDocumentsQuery["sortBy"]>("updatedAt");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
@@ -479,26 +486,28 @@ export function DocumentsPage({ onOpenDocument }: DocumentsPageProps) {
 
                 {detailsExpanded && (
                   <div className="space-y-4 border-b border-[#f1f2f6] px-5 py-4 text-sm">
-                    {/* PR & Requesting Office */}
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex items-start gap-2.5">
-                        <Building2 className="mt-0.5 h-4 w-4 shrink-0 text-[#9ca0ac]" />
-                        <div>
-                          <p className="text-xs text-[#8c909c]">
-                            Requesting Office
-                          </p>
-                          <p className="mt-0.5 font-medium text-[#141418]">
-                            {selectedDoc.requestingOffice || "—"}
-                          </p>
-                          <p className="mt-0.5 font-mono text-xs text-[#8c909c]">
-                            PR {selectedDoc.prNumber}
-                          </p>
-                        </div>
+                    {/* PR No. */}
+                    <div className="flex items-start gap-2.5">
+                      <Hash className="mt-0.5 h-4 w-4 shrink-0 text-[#9ca0ac]" />
+                      <div>
+                        <p className="text-xs text-[#8c909c]">PR No.</p>
+                        <p className="mt-0.5 font-mono font-semibold text-[#141418] tabular-nums">
+                          {selectedDoc.prNumber}
+                        </p>
                       </div>
-                      <span className="shrink-0 text-xs text-[#8c909c] tabular-nums">
-                        {selectedDoc.controlYear}-
-                        {String(selectedDoc.controlMonth).padStart(2, "0")}
-                      </span>
+                    </div>
+
+                    {/* Requesting Office */}
+                    <div className="flex items-start gap-2.5 border-t border-[#f4f5f8] pt-3.5">
+                      <Building2 className="mt-0.5 h-4 w-4 shrink-0 text-[#9ca0ac]" />
+                      <div>
+                        <p className="text-xs text-[#8c909c]">
+                          Requesting Office
+                        </p>
+                        <p className="mt-0.5 font-medium text-[#141418]">
+                          {selectedDoc.requestingOffice || "—"}
+                        </p>
+                      </div>
                     </div>
 
                     {/* Current Location */}
@@ -514,52 +523,13 @@ export function DocumentsPage({ onOpenDocument }: DocumentsPageProps) {
                       </div>
                     </div>
 
-                    {/* Current Holder */}
+                    {/* ABC Amount */}
                     <div className="flex items-start gap-2.5 border-t border-[#f4f5f8] pt-3.5">
-                      <User className="mt-0.5 h-4 w-4 shrink-0 text-[#9ca0ac]" />
+                      <Calendar className="mt-0.5 h-4 w-4 shrink-0 text-[#9ca0ac]" />
                       <div>
-                        <p className="text-xs text-[#8c909c]">
-                          Current Holder
-                        </p>
-                        <p className="mt-0.5 font-medium text-[#141418]">
-                          {selectedDoc.currentHolderName || "—"}
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* 2-col row: Amount + Barcode */}
-                    <div className="grid grid-cols-2 gap-3 border-t border-[#f4f5f8] pt-3.5">
-                      <div className="flex items-start gap-2">
-                        <Calendar className="mt-0.5 h-4 w-4 shrink-0 text-[#9ca0ac]" />
-                        <div>
-                          <p className="text-xs text-[#8c909c]">
-                            ABC Amount
-                          </p>
-                          <p className="mt-0.5 font-medium text-[#141418] tabular-nums">
-                            {formatCurrency(selectedDoc.amount)}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="flex items-start gap-2">
-                        <Tag className="mt-0.5 h-4 w-4 shrink-0 text-[#9ca0ac]" />
-                        <div className="min-w-0">
-                          <p className="text-xs text-[#8c909c]">Barcode</p>
-                          <span className="mt-0.5 inline-block truncate rounded-md bg-[#f2f3f7] px-2 py-0.5 font-mono text-xs font-medium text-[#525560]">
-                            {selectedDoc.barcodeValue}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Source */}
-                    <div className="flex items-start gap-2.5 border-t border-[#f4f5f8] pt-3.5">
-                      <FileSpreadsheet className="mt-0.5 h-4 w-4 shrink-0 text-[#9ca0ac]" />
-                      <div>
-                        <p className="text-xs text-[#8c909c]">Source</p>
-                        <p className="mt-0.5 font-medium text-[#141418]">
-                          {selectedDoc.sourceSheetId
-                            ? `Google Sheets · ${selectedDoc.sourceTabName ?? "Synced"}`
-                            : "Manual Registration"}
+                        <p className="text-xs text-[#8c909c]">ABC Amount</p>
+                        <p className="mt-0.5 font-medium text-[#141418] tabular-nums">
+                          {formatCurrency(selectedDoc.amount)}
                         </p>
                       </div>
                     </div>

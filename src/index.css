@@ -49,6 +49,22 @@
   font-variant-numeric: tabular-nums;
 }
 
+@keyframes scan-beam {
+  0%,
+  100% {
+    transform: translateY(6px);
+    opacity: 0.75;
+  }
+  50% {
+    transform: translateY(64px);
+    opacity: 1;
+  }
+}
+
+.animate-scan-beam {
+  animation: scan-beam 2.2s ease-in-out infinite;
+}
+
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -77,11 +93,14 @@
 
 @page {
   size: A4 portrait;
-  margin: 10mm;
+  margin: 0;
 }
 
 @media print {
+  html,
   body {
+    margin: 0 !important;
+    padding: 0 !important;
     background: #ffffff !important;
   }
 
@@ -93,24 +112,28 @@
 
   main {
     padding: 0 !important;
+    margin: 0 !important;
     overflow: visible !important;
   }
 
   .doctrail-a4-sheet {
+    box-sizing: border-box !important;
     border: none !important;
+    border-bottom: 1px dashed #cbd5e1 !important;
+    border-radius: 0 !important;
     box-shadow: none !important;
     margin: 0 !important;
     max-width: none !important;
-    width: 100% !important;
-    height: 132mm !important;
-    min-height: 132mm !important;
-    padding: 0 !important;
-    page-break-after: always;
-    break-after: page;
+    width: 210mm !important;
+    height: 148.5mm !important;
+    min-height: 148.5mm !important;
+    padding: 12mm 15mm !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
   }
 
+  .doctrail-a4-sheet:nth-child(2n),
   .doctrail-a4-sheet:last-child {
-    page-break-after: auto;
-    break-after: auto;
+    border-bottom: none !important;
   }
 }

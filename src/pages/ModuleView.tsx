@@ -12,9 +12,10 @@ interface ModuleViewProps {
   section: NavSectionId;
   selectedDocumentId: string | null;
   printDocumentId: string | null;
+  documentsStatusFilter?: string;
   isOnline: boolean;
   appStatus: AppStatus | null;
-  onNavigate: (section: NavSectionId) => void;
+  onNavigate: (section: NavSectionId, statusFilter?: string) => void;
   onOpenDocument: (documentId: string) => void;
   onCloseDocument: () => void;
   onOpenPrintSlip: (documentId: string) => void;
@@ -24,6 +25,7 @@ export function ModuleView({
   section,
   selectedDocumentId,
   printDocumentId,
+  documentsStatusFilter,
   isOnline,
   onNavigate,
   onOpenDocument,
@@ -53,6 +55,7 @@ export function ModuleView({
       return (
         <DocumentsHubPage
           initialTab="registry"
+          initialStatus={documentsStatusFilter}
           onOpenDocument={onOpenDocument}
         />
       );

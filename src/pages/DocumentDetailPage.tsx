@@ -10,7 +10,9 @@ import {
   recordMovement,
   voidMovement,
 } from "@/services/documents";
+import { listAppLocations } from "@/services/admin";
 import type { DocumentDetail } from "@/types/documents";
+import type { LocationRecord } from "@/types/admin";
 
 interface DocumentDetailPageProps {
   documentId: string;
@@ -24,6 +26,7 @@ export function DocumentDetailPage({
   onOpenPrintSlip,
 }: DocumentDetailPageProps) {
   const [detail, setDetail] = useState<DocumentDetail | null>(null);
+  const [locations, setLocations] = useState<LocationRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -61,6 +64,12 @@ export function DocumentDetailPage({
   useEffect(() => {
     void loadDetail();
   }, [loadDetail]);
+
+  useEffect(() => {
+    listAppLocations()
+      .then(setLocations)
+      .catch(() => {});
+  }, []);
 
   const handleRecordMovement = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -151,18 +160,11 @@ export function DocumentDetailPage({
             <ArrowLeft className="h-3.5 w-3.5" />
             Back
           </button>
-          <div>
-            <div className="flex items-center gap-2.5">
-              <h2 className="font-mono text-lg font-semibold text-slate-900 tabular-nums">
-                PR {doc.prNumber}
-              </h2>
-              <StatusBadge status={doc.status} />
-            </div>
-            <p className="text-xs text-slate-500">
-              Control {doc.controlYear}-
-              {String(doc.controlMonth).padStart(2, "0")} · Barcode{" "}
-              <span className="font-mono">{doc.barcodeValue}</span>
-            </p>
+          <div className="flex items-center gap-2.5">
+            <h2 className="font-mono text-lg font-semibold text-slate-900 tabular-nums">
+              PR {doc.prNumber}
+            </h2>
+            <StatusBadge status={doc.status} />
           </div>
         </div>
 
@@ -316,6 +318,7 @@ export function DocumentDetailPage({
                 <input
                   type="text"
                   required
+                  list="doctrail-offices-list"
                   value={origin}
                   onChange={(e) => setOrigin(e.target.value)}
                   className="mt-1 h-10 w-full rounded-md border border-slate-200 px-3 text-sm"
@@ -329,6 +332,7 @@ export function DocumentDetailPage({
                 <input
                   type="text"
                   required
+                  list="doctrail-offices-list"
                   value={destination}
                   onChange={(e) => setDestination(e.target.value)}
                   placeholder={
@@ -338,6 +342,11 @@ export function DocumentDetailPage({
                   }
                   className="mt-1 h-10 w-full rounded-md border border-slate-200 px-3 text-sm"
                 />
+                <datalist id="doctrail-offices-list">
+                  {locations.map((loc) => (
+                    <option key={loc.id} value={loc.name} />
+                  ))}
+                </datalist>
               </div>
             </div>
 
