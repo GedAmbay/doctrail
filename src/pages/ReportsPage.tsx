@@ -231,7 +231,7 @@ export function ReportsPage({ onOpenDocument }: ReportsPageProps) {
                 <th className="px-4 py-2.5">Timestamp</th>
                 <th className="px-4 py-2.5">PR No.</th>
                 <th className="px-4 py-2.5">Type</th>
-                <th className="px-4 py-2.5">Origin â†’ Destination</th>
+                <th className="px-4 py-2.5">Origin → Destination</th>
                 <th className="px-4 py-2.5">Received By</th>
               </tr>
             </thead>
@@ -262,10 +262,10 @@ export function ReportsPage({ onOpenDocument }: ReportsPageProps) {
                       <StatusBadge status={m.movementType} />
                     </td>
                     <td className="px-4 py-2.5 text-slate-700">
-                      {m.origin} â†’ {m.destination}
+                      {m.origin} → {m.destination}
                     </td>
                     <td className="px-4 py-2.5 text-slate-700">
-                      {m.receivedBy || "â€”"}
+                      {m.receivedBy || "—"}
                     </td>
                   </tr>
                 ))

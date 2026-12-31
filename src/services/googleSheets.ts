@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { isTauriRuntime } from "@/services/tauri";
 import type {
+  AutoSyncSummary,
   DriveSpreadsheetItem,
   GoogleAuthStatus,
   GoogleSheetSourceSummary,
@@ -103,6 +104,11 @@ export async function syncGoogleSheetSource(
     sourceId,
     triggeredBy: triggeredBy ?? "BAC Staff",
   });
+}
+
+export async function syncAllActiveSources(): Promise<AutoSyncSummary | null> {
+  if (!isTauriRuntime()) return null;
+  return invoke<AutoSyncSummary>("sync_all_active_sources");
 }
 
 export async function listPendingChangeReviews(): Promise<

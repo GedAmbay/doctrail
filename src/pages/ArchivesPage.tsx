@@ -185,16 +185,16 @@ export function ArchivesPage({ onOpenDocument }: ArchivesPageProps) {
                       {doc.prNumber}
                     </td>
                     <td className="px-4 py-2.5 text-slate-700">
-                      {doc.requestingOffice || "â€”"}
+                      {doc.requestingOffice || "—"}
                     </td>
                     <td className="max-w-lg truncate px-4 py-2.5 text-slate-600">
-                      {doc.particulars || "â€”"}
+                      {doc.particulars || "—"}
                     </td>
                     <td className="px-4 py-2.5 text-right font-medium text-slate-800 tabular-nums whitespace-nowrap">
                       {formatCurrency(doc.amount)}
                     </td>
                     <td className="px-4 py-2.5 text-slate-600">
-                      {doc.currentLocationName || "â€”"}
+                      {doc.currentLocationName || "—"}
                     </td>
                     <td className="px-4 py-2.5 whitespace-nowrap">
                       <StatusBadge status={doc.status} />

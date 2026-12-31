@@ -75,6 +75,15 @@ export interface SyncExecutionResult {
   message: string;
 }
 
+export interface AutoSyncSummary {
+  syncedSources: number;
+  totalImported: number;
+  totalChangesFlagged: number;
+  offline: boolean;
+  skippedUnauthenticated: boolean;
+  syncedAt: string;
+}
+
 export interface SyncChangeReviewItem {
   id: string;
   documentId: string;

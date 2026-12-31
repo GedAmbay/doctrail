@@ -136,7 +136,7 @@ export function DocumentDetailPage({
     );
   }
 
-  const { document: doc, movements, printCount } = detail;
+  const { document: doc, movements } = detail;
 
   return (
     <div className="space-y-5">
@@ -160,7 +160,7 @@ export function DocumentDetailPage({
             </div>
             <p className="text-xs text-slate-500">
               Control {doc.controlYear}-
-              {String(doc.controlMonth).padStart(2, "0")} Â· Barcode{" "}
+              {String(doc.controlMonth).padStart(2, "0")} · Barcode{" "}
               <span className="font-mono">{doc.barcodeValue}</span>
             </p>
           </div>
@@ -175,11 +175,6 @@ export function DocumentDetailPage({
             <Printer className="h-3.5 w-3.5" />
           </span>
           Print Tracking Slip
-          {printCount > 0 && (
-            <span className="rounded-full bg-[#eff6ff] px-2 py-0.5 text-xs font-semibold text-[#1a6df5] tabular-nums">
-              {printCount}
-            </span>
-          )}
         </button>
       </div>
 
@@ -197,7 +192,7 @@ export function DocumentDetailPage({
                 End User / Requesting Office
               </p>
               <p className="mt-1 text-sm font-medium text-slate-900">
-                {doc.requestingOffice || "â€”"}
+                {doc.requestingOffice || "—"}
               </p>
             </div>
             <div>
@@ -213,7 +208,7 @@ export function DocumentDetailPage({
                 Project Title / Particulars
               </p>
               <p className="mt-1 text-sm text-slate-800">
-                {doc.particulars || "â€”"}
+                {doc.particulars || "—"}
               </p>
             </div>
             <div>
@@ -228,7 +223,7 @@ export function DocumentDetailPage({
               <p className="text-xs font-medium text-slate-400">Source</p>
               <p className="mt-1 text-slate-700">
                 {doc.sourceSheetId
-                  ? `Google Sheets Â· ${doc.sourceTabName ?? "Synced"} (${doc.sourceRowReference ?? "â€”"})`
+                  ? `Google Sheets · ${doc.sourceTabName ?? "Synced"} (${doc.sourceRowReference ?? "—"})`
                   : "Manual Registration"}
               </p>
             </div>
@@ -245,7 +240,7 @@ export function DocumentDetailPage({
             <div>
               <p className="text-xs font-medium text-slate-400">Location</p>
               <p className="mt-0.5 text-sm font-medium text-slate-900">
-                {doc.currentLocationName || "â€”"}
+                {doc.currentLocationName || "—"}
               </p>
             </div>
             <div className="border-t border-slate-100 pt-3">
@@ -253,7 +248,7 @@ export function DocumentDetailPage({
                 Current Holder
               </p>
               <p className="mt-0.5 text-sm font-medium text-slate-900">
-                {doc.currentHolderName || "â€”"}
+                {doc.currentHolderName || "—"}
               </p>
             </div>
             <div className="border-t border-slate-100 pt-3">
@@ -298,7 +293,7 @@ export function DocumentDetailPage({
                         : "text-slate-500 hover:text-slate-800"
                     }`}
                   >
-                    OUT Â· Release
+                    OUT · Release
                   </button>
                   <button
                     type="button"
@@ -309,7 +304,7 @@ export function DocumentDetailPage({
                         : "text-slate-500 hover:text-slate-800"
                     }`}
                   >
-                    IN Â· Receive
+                    IN · Receive
                   </button>
                 </div>
               </div>
@@ -450,14 +445,14 @@ export function DocumentDetailPage({
                     <td
                       className={`px-4 py-2.5 ${m.isVoided ? "line-through" : "text-slate-800"}`}
                     >
-                      {m.origin} â†’ {m.destination}
+                      {m.origin} → {m.destination}
                     </td>
                     <td className="px-4 py-2.5 text-xs text-slate-600">
-                      <div>Rel: {m.releasedBy || "â€”"}</div>
-                      <div>Rec: {m.receivedBy || "â€”"}</div>
+                      <div>Rel: {m.releasedBy || "—"}</div>
+                      <div>Rec: {m.receivedBy || "—"}</div>
                     </td>
                     <td className="px-4 py-2.5 text-slate-600">
-                      {m.remarks || "â€”"}
+                      {m.remarks || "—"}
                     </td>
                     <td className="px-4 py-2.5 text-right">
                       {!m.isVoided &&

@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
 import {
-  AlertTriangle,
   ArrowRight,
   ArrowUpDown,
   Building2,
@@ -11,28 +10,23 @@ import {
   ChevronRight,
   ChevronUp,
   Download,
-  ExternalLink,
   FileSpreadsheet,
   Info,
   MapPin,
   MessageSquare,
-  Plus,
   Search,
   Tag,
   User,
-  X,
 } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/Card";
+import { Card } from "@/components/ui/Card";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import {
   exportDocumentsToCsv,
   formatCurrency,
   formatDateTime,
   listDocuments,
-  registerDocument,
 } from "@/services/documents";
 import type {
-  DocumentRecord,
   ListDocumentsQuery,
   PagedDocuments,
 } from "@/types/documents";
@@ -91,19 +85,6 @@ export function DocumentsPage({ onOpenDocument }: DocumentsPageProps) {
   const [detailsExpanded, setDetailsExpanded] = useState(true);
   const [notesExpanded, setNotesExpanded] = useState(true);
 
-  // Manual registration modal state
-  const [showRegister, setShowRegister] = useState(false);
-  const [prNumber, setPrNumber] = useState("");
-  const [requestingOffice, setRequestingOffice] = useState("");
-  const [particulars, setParticulars] = useState("");
-  const [amount, setAmount] = useState("");
-  const [initialLocation, setInitialLocation] = useState("BAC Office");
-  const [initialHolder, setInitialHolder] = useState("BAC Secretariat");
-  const [registeredBy, setRegisteredBy] = useState("BAC Staff");
-  const [submitting, setSubmitting] = useState(false);
-  const [formError, setFormError] = useState<string | null>(null);
-  const [duplicateDoc, setDuplicateDoc] = useState<DocumentRecord | null>(null);
-
   const loadDocuments = useCallback(async () => {
     setLoading(true);
     setError(null);
@@ -134,6 +115,14 @@ export function DocumentsPage({ onOpenDocument }: DocumentsPageProps) {
     void loadDocuments();
   }, [loadDocuments]);
 
+  useEffect(() => {
+    const handleSynced = () => {
+      void loadDocuments();
+    };
+    window.addEventListener("doctrail:synced", handleSynced);
+    return () => window.removeEventListener("doctrail:synced", handleSynced);
+  }, [loadDocuments]);
+
   const selectedDoc =
     data.items.find((d) => d.id === selectedDocId) ?? data.items[0] ?? null;
 
@@ -145,58 +134,6 @@ export function DocumentsPage({ onOpenDocument }: DocumentsPageProps) {
       setSortDir("asc");
     }
     setPage(1);
-  };
-
-  const resetForm = () => {
-    setPrNumber("");
-    setRequestingOffice("");
-    setParticulars("");
-    setAmount("");
-    setInitialLocation("BAC Office");
-    setInitialHolder("BAC Secretariat");
-    setFormError(null);
-    setDuplicateDoc(null);
-  };
-
-  const handleRegisterSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSubmitting(true);
-    setFormError(null);
-    setDuplicateDoc(null);
-
-    try {
-      const parsedAmount = amount.trim() ? Number(amount) : null;
-      if (parsedAmount !== null && Number.isNaN(parsedAmount)) {
-        setFormError("Amount must be a valid number.");
-        setSubmitting(false);
-        return;
-      }
-
-      const res = await registerDocument({
-        prNumber: prNumber.trim(),
-        requestingOffice: requestingOffice.trim(),
-        particulars: particulars.trim(),
-        amount: parsedAmount,
-        initialLocation: initialLocation.trim() || "BAC Office",
-        initialHolder: initialHolder.trim() || "BAC Secretariat",
-        registeredBy: registeredBy.trim() || "BAC Staff",
-      });
-
-      if (res.duplicate) {
-        setDuplicateDoc(res.document);
-        setFormError(res.message);
-        return;
-      }
-
-      setShowRegister(false);
-      resetForm();
-      await loadDocuments();
-      onOpenDocument(res.document.id);
-    } catch (err) {
-      setFormError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setSubmitting(false);
-    }
   };
 
   const totalPages = Math.max(1, Math.ceil(data.total / data.pageSize));
@@ -277,17 +214,6 @@ export function DocumentsPage({ onOpenDocument }: DocumentsPageProps) {
             >
               <Download className="h-4 w-4 text-[#8c909c]" />
               Export
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                resetForm();
-                setShowRegister(true);
-              }}
-              className="inline-flex h-10 items-center gap-2 rounded-full bg-[#141418] px-5 text-sm font-medium text-white transition hover:bg-[#24242c]"
-            >
-              <Plus className="h-4 w-4 text-[#1a6df5]" />
-              Register PR
             </button>
           </div>
         </div>
@@ -424,7 +350,7 @@ export function DocumentsPage({ onOpenDocument }: DocumentsPageProps) {
                               <p className="mt-0.5 font-mono text-xs text-[#8c909c] tabular-nums">
                                 {doc.prNumber}
                                 {doc.requestingOffice
-                                  ? ` Â· ${doc.requestingOffice}`
+                                  ? ` · ${doc.requestingOffice}`
                                   : ""}
                               </p>
                             </div>
@@ -437,7 +363,7 @@ export function DocumentsPage({ onOpenDocument }: DocumentsPageProps) {
                           {formatCurrency(doc.amount)}
                         </td>
                         <td className="px-3 py-4 text-sm text-[#757a88] whitespace-nowrap">
-                          {doc.currentLocationName || "â€”"}
+                          {doc.currentLocationName || "—"}
                         </td>
                         <td className="py-4 pl-3 pr-5 text-right text-[13px] text-[#141418] tabular-nums whitespace-nowrap">
                           {formatDateTime(doc.updatedAt)}
@@ -562,7 +488,7 @@ export function DocumentsPage({ onOpenDocument }: DocumentsPageProps) {
                             Requesting Office
                           </p>
                           <p className="mt-0.5 font-medium text-[#141418]">
-                            {selectedDoc.requestingOffice || "â€”"}
+                            {selectedDoc.requestingOffice || "—"}
                           </p>
                           <p className="mt-0.5 font-mono text-xs text-[#8c909c]">
                             PR {selectedDoc.prNumber}
@@ -583,7 +509,7 @@ export function DocumentsPage({ onOpenDocument }: DocumentsPageProps) {
                           Current Location
                         </p>
                         <p className="mt-0.5 font-medium text-[#141418]">
-                          {selectedDoc.currentLocationName || "â€”"}
+                          {selectedDoc.currentLocationName || "—"}
                         </p>
                       </div>
                     </div>
@@ -596,7 +522,7 @@ export function DocumentsPage({ onOpenDocument }: DocumentsPageProps) {
                           Current Holder
                         </p>
                         <p className="mt-0.5 font-medium text-[#141418]">
-                          {selectedDoc.currentHolderName || "â€”"}
+                          {selectedDoc.currentHolderName || "—"}
                         </p>
                       </div>
                     </div>
@@ -632,7 +558,7 @@ export function DocumentsPage({ onOpenDocument }: DocumentsPageProps) {
                         <p className="text-xs text-[#8c909c]">Source</p>
                         <p className="mt-0.5 font-medium text-[#141418]">
                           {selectedDoc.sourceSheetId
-                            ? `Google Sheets Â· ${selectedDoc.sourceTabName ?? "Synced"}`
+                            ? `Google Sheets · ${selectedDoc.sourceTabName ?? "Synced"}`
                             : "Manual Registration"}
                         </p>
                       </div>
@@ -685,171 +611,6 @@ export function DocumentsPage({ onOpenDocument }: DocumentsPageProps) {
           <div className="w-8" />
         )}
       </div>
-
-      {/* Register PR Modal */}
-      {showRegister && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#141418]/45 p-4 backdrop-blur-[2px]">
-          <Card className="w-full max-w-xl shadow-xl">
-            <div className="flex items-center justify-between border-b border-[#f1f2f6] px-5 py-4">
-              <div>
-                <h3 className="text-base font-semibold text-[#141418]">
-                  Register Purchase Request
-                </h3>
-                <p className="text-xs text-[#8c909c]">
-                  Official PR Control format: YY-MM-001
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowRegister(false)}
-                className="rounded-lg p-1 text-[#9ca0ac] hover:bg-[#f5f6f8] hover:text-[#141418]"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <CardContent className="p-5">
-              <form onSubmit={handleRegisterSubmit} className="space-y-4">
-                {formError && (
-                  <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
-                    <div className="flex items-start gap-2">
-                      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
-                      <div className="flex-1">
-                        <p>{formError}</p>
-                        {duplicateDoc && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setShowRegister(false);
-                              onOpenDocument(duplicateDoc.id);
-                            }}
-                            className="mt-1.5 inline-flex items-center gap-1 font-semibold text-[#1a6df5] underline"
-                          >
-                            Open Existing PR {duplicateDoc.prNumber}
-                            <ExternalLink className="h-3 w-3" />
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                <div className="grid gap-3.5 sm:grid-cols-2">
-                  <div>
-                    <label className="block text-xs font-medium text-[#525560]">
-                      Official PR Number *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={prNumber}
-                      onChange={(e) => setPrNumber(e.target.value)}
-                      placeholder="27-01-001"
-                      className="mt-1 h-9 w-full rounded-xl border border-[#e6e8ee] px-3 font-mono text-xs"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-medium text-[#525560]">
-                      ABC / Amount (PHP)
-                    </label>
-                    <input
-                      type="number"
-                      step="0.01"
-                      min="0"
-                      value={amount}
-                      onChange={(e) => setAmount(e.target.value)}
-                      placeholder="0.00"
-                      className="mt-1 h-9 w-full rounded-xl border border-[#e6e8ee] px-3 text-xs tabular-nums"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-medium text-[#525560]">
-                    End User / Requesting Office *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={requestingOffice}
-                    onChange={(e) => setRequestingOffice(e.target.value)}
-                    placeholder="e.g. Municipal Engineering Office"
-                    className="mt-1 h-9 w-full rounded-xl border border-[#e6e8ee] px-3 text-xs"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-medium text-[#525560]">
-                    Project Title / Particulars *
-                  </label>
-                  <textarea
-                    required
-                    rows={3}
-                    value={particulars}
-                    onChange={(e) => setParticulars(e.target.value)}
-                    placeholder="Describe the procurement item or purpose..."
-                    className="mt-1 w-full rounded-xl border border-[#e6e8ee] px-3 py-2 text-xs"
-                  />
-                </div>
-
-                <div className="grid gap-3 sm:grid-cols-3">
-                  <div>
-                    <label className="block text-xs font-medium text-[#525560]">
-                      Initial Location
-                    </label>
-                    <input
-                      type="text"
-                      value={initialLocation}
-                      onChange={(e) => setInitialLocation(e.target.value)}
-                      className="mt-1 h-9 w-full rounded-xl border border-[#e6e8ee] px-3 text-xs"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-medium text-[#525560]">
-                      Initial Holder
-                    </label>
-                    <input
-                      type="text"
-                      value={initialHolder}
-                      onChange={(e) => setInitialHolder(e.target.value)}
-                      className="mt-1 h-9 w-full rounded-xl border border-[#e6e8ee] px-3 text-xs"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-medium text-[#525560]">
-                      Registered By
-                    </label>
-                    <input
-                      type="text"
-                      value={registeredBy}
-                      onChange={(e) => setRegisteredBy(e.target.value)}
-                      className="mt-1 h-9 w-full rounded-xl border border-[#e6e8ee] px-3 text-xs"
-                    />
-                  </div>
-                </div>
-
-                <div className="flex justify-end gap-2 border-t border-[#f1f2f6] pt-3.5">
-                  <button
-                    type="button"
-                    onClick={() => setShowRegister(false)}
-                    className="h-9 rounded-full border border-[#e6e8ee] bg-white px-4 text-xs font-medium text-[#525560] hover:bg-[#f7f8fa]"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={submitting}
-                    className="h-9 rounded-full bg-[#141418] px-5 text-xs font-medium text-white hover:bg-[#24242c] disabled:opacity-50"
-                  >
-                    {submitting ? "Registering..." : "Register PR"}
-                  </button>
-                </div>
-              </form>
-            </CardContent>
-          </Card>
-        </div>
-      )}
     </div>
   );
 }

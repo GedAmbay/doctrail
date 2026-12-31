@@ -19,7 +19,7 @@ use commands::google_sheets::{
     get_google_auth_status, list_drive_spreadsheets, list_google_sheet_sources,
     list_pending_change_reviews, list_sync_logs, register_google_sheet_source,
     resolve_change_review, save_google_oauth_client, save_google_sheet_mapping,
-    sync_google_sheet_source, update_google_sheet_source_status,
+    sync_all_active_sources, sync_google_sheet_source, update_google_sheet_source_status,
 };
 use commands::printing::{
     direct_print_tracking_slips, get_tracking_slip_data, get_tracking_slip_settings,
@@ -68,6 +68,7 @@ pub fn run() {
             update_google_sheet_source_status,
             list_google_sheet_sources,
             save_google_sheet_mapping,
+            sync_all_active_sources,
             sync_google_sheet_source,
             list_pending_change_reviews,
             resolve_change_review,

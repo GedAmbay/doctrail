@@ -102,6 +102,8 @@
     margin: 0 !important;
     max-width: none !important;
     width: 100% !important;
+    height: 132mm !important;
+    min-height: 132mm !important;
     padding: 0 !important;
     page-break-after: always;
     break-after: page;

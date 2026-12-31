@@ -191,7 +191,7 @@ pub fn get_tracking_slip_settings(conn: &Connection) -> Result<TrackingSlipSetti
         .unwrap_or(8)
         .clamp(4, 16);
     let footer_note = get_setting(conn, "tracking_slip_footer_note")?.unwrap_or_else(|| {
-        "Attach this slip to the Purchase Request folder. Scan the barcode on every IN/OUT handover."
+        "REMINDER: Do not detach this slip from the Purchase Request folder."
             .to_string()
     });
     let default_printer_name =
@@ -637,21 +637,41 @@ $pd.add_PrintPage({{
     $g.DrawString($s.office_name, $fOrg, [System.Drawing.Brushes]::Black, (New-Object System.Drawing.RectangleF($left, $y, $width, 22)), $sfCenter)
     $y += 22
     $g.DrawString($s.heading, $fHead, [System.Drawing.Brushes]::Black, (New-Object System.Drawing.RectangleF($left, $y, $width, 28)), $sfCenter)
-    $y += 30
-    if ($s.print_type -eq "Reprint") {{
-        $g.DrawString("REPRINT COPY", $fLabel, [System.Drawing.Brushes]::DarkRed, (New-Object System.Drawing.RectangleF($left, $y, $width, 16)), $sfCenter)
-        $y += 18
-    }}
+    $y += 32
     $g.DrawLine($pen, $left, $y, $right, $y)
-    $y += 12
+    $y += 14
 
-    # Code 128 Barcode centered
+    # Metadata Box (Top — PR Number, End User, Amount, Particulars; no date registered or movement table)
+    $metaTop = $y
+    $metaHeight = if ($s.amount_text -ne "") {{ 190 }} else {{ 160 }}
+    $g.DrawRectangle($pen, $left, $metaTop, $width, $metaHeight)
+
+    $g.DrawString("PR NUMBER:", $fLabel, [System.Drawing.Brushes]::Black, $left + 10, $y + 8)
+    $g.DrawString($s.pr_number, $fMono, [System.Drawing.Brushes]::Black, $left + 10, $y + 24)
+    $g.DrawLine($penThin, $left + 260, $metaTop, $left + 260, $metaTop + 50)
+    $g.DrawString("END USER / REQUESTING OFFICE:", $fLabel, [System.Drawing.Brushes]::Black, $left + 272, $y + 8)
+    $g.DrawString($s.requesting_office, $fVal, [System.Drawing.Brushes]::Black, $left + 272, $y + 26)
+    $y += 50
+    $g.DrawLine($penThin, $left, $y, $right, $y)
+
+    if ($s.amount_text -ne "") {{
+        $g.DrawString("ABC / AMOUNT:", $fLabel, [System.Drawing.Brushes]::Black, $left + 10, $y + 7)
+        $g.DrawString($s.amount_text, $fVal, [System.Drawing.Brushes]::Black, $left + 135, $y + 6)
+        $y += 30
+        $g.DrawLine($penThin, $left, $y, $right, $y)
+    }}
+
+    $g.DrawString("PROJECT TITLE / PARTICULARS:", $fLabel, [System.Drawing.Brushes]::Black, $left + 10, $y + 8)
+    $g.DrawString($s.particulars, $fVal, [System.Drawing.Brushes]::Black, (New-Object System.Drawing.RectangleF($left + 10, $y + 26, $width - 20, 74)))
+    $y = $metaTop + $metaHeight + 28
+
+    # Code 128 Barcode centered at the bottom
     $totalMods = 0
     foreach ($m in $s.barcode_modules) {{ $totalMods += [int]$m }}
-    $modW = [Math]::Min(2.4, ($width - 120.0) / [Math]::Max(1, $totalMods))
+    $modW = [Math]::Min(2.5, ($width - 120.0) / [Math]::Max(1, $totalMods))
     $bcW = $totalMods * $modW
     $bx = $left + ($width - $bcW) / 2.0
-    $bcH = 56
+    $bcH = 68
     for ($i = 0; $i -lt $s.barcode_modules.Count; $i++) {{
         $mw = [double]$s.barcode_modules[$i] * $modW
         if (($i % 2) -eq 0) {{
@@ -659,60 +679,14 @@ $pd.add_PrintPage({{
         }}
         $bx += $mw
     }}
-    $y += $bcH + 4
-    $g.DrawString("PR NO.: " + $s.pr_number, $fMono, [System.Drawing.Brushes]::Black, (New-Object System.Drawing.RectangleF($left, $y, $width, 22)), $sfCenter)
-    $y += 28
+    $y += $bcH + 6
+    $g.DrawString($s.pr_number, $fMono, [System.Drawing.Brushes]::Black, (New-Object System.Drawing.RectangleF($left, $y, $width, 22)), $sfCenter)
+    $y += 34
 
-    # Metadata Box
-    $metaTop = $y
-    $g.DrawRectangle($pen, $left, $metaTop, $width, 125)
-    $g.DrawString("Requesting Office:", $fLabel, [System.Drawing.Brushes]::Black, $left + 8, $y + 8)
-    $g.DrawString($s.requesting_office, $fVal, [System.Drawing.Brushes]::Black, $left + 135, $y + 8)
-    $g.DrawString("Date Registered:", $fLabel, [System.Drawing.Brushes]::Black, $left + 470, $y + 8)
-    $g.DrawString($s.registered_date, $fVal, [System.Drawing.Brushes]::Black, $left + 585, $y + 8)
-    $y += 30
+    # Reminder Footer (fits cleanly within Half-A4 height ~540)
     $g.DrawLine($penThin, $left, $y, $right, $y)
-
-    if ($s.amount_text -ne "") {{
-        $g.DrawString("Amount:", $fLabel, [System.Drawing.Brushes]::Black, $left + 8, $y + 6)
-        $g.DrawString($s.amount_text, $fVal, [System.Drawing.Brushes]::Black, $left + 135, $y + 6)
-        $y += 26
-        $g.DrawLine($penThin, $left, $y, $right, $y)
-    }}
-
-    $g.DrawString("Particulars / Purpose:", $fLabel, [System.Drawing.Brushes]::Black, $left + 8, $y + 6)
-    $g.DrawString($s.particulars, $fVal, [System.Drawing.Brushes]::Black, (New-Object System.Drawing.RectangleF($left + 8, $y + 22, $width - 16, 44)))
-    $y = $metaTop + 140
-
-    # Movement Table
-    $g.DrawString("DOCUMENT MOVEMENT & ROUTING LOG", $fLabel, [System.Drawing.Brushes]::Black, $left, $y)
-    $y += 18
-    $cols = @(95, 130, 125, 125, 110, 132)
-    $headers = @("Date / Time", "Office / Destination", "Released By", "Received By", "Signature", "Remarks")
-    $rowH = 54
-    $cx = $left
-    $g.FillRectangle([System.Drawing.Brushes]::WhiteSmoke, $left, $y, $width, 24)
-    $g.DrawRectangle($pen, $left, $y, $width, 24)
-    for ($c = 0; $c -lt $cols.Count; $c++) {{
-        $g.DrawString($headers[$c], $fLabel, [System.Drawing.Brushes]::Black, $cx + 4, $y + 5)
-        if ($c -gt 0) {{ $g.DrawLine($pen, $cx, $y, $cx, $y + 24) }}
-        $cx += $cols[$c]
-    }}
-    $y += 24
-
-    $rowsCount = [Math]::Min(12, [Math]::Max(4, [int]$s.movement_rows))
-    for ($r = 0; $r -lt $rowsCount; $r++) {{
-        $g.DrawRectangle($pen, $left, $y, $width, $rowH)
-        $cx = $left
-        for ($c = 1; $c -lt $cols.Count; $c++) {{
-            $cx += $cols[$c - 1]
-            $g.DrawLine($penThin, $cx, $y, $cx, $y + $rowH)
-        }}
-        $y += $rowH
-    }}
-
-    $y += 14
-    $g.DrawString($s.footer_note, $fSmall, [System.Drawing.Brushes]::DimGray, (New-Object System.Drawing.RectangleF($left, $y, $width, 32)))
+    $y += 8
+    $g.DrawString($s.footer_note, $fLabel, [System.Drawing.Brushes]::Black, (New-Object System.Drawing.RectangleF($left, $y, $width, 26)), $sfCenter)
 
     $script:idx++
     $e.HasMorePages = ($script:idx -lt $slips.Count)

@@ -117,6 +117,14 @@ export function PrControlSourcesPage({
     void loadAll();
   }, [loadAll]);
 
+  useEffect(() => {
+    const handleSynced = () => {
+      void loadAll();
+    };
+    window.addEventListener("doctrail:synced", handleSynced);
+    return () => window.removeEventListener("doctrail:synced", handleSynced);
+  }, [loadAll]);
+
   const handleSaveOAuthClient = async (e: React.FormEvent) => {
     e.preventDefault();
     setFeedback(null);
@@ -350,13 +358,12 @@ export function PrControlSourcesPage({
 
       {feedback && (
         <div
-          className={`flex items-start gap-2.5 rounded-md border px-4 py-3 text-sm ${
-            feedback.type === "success"
-              ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-              : feedback.type === "offline"
-                ? "border-amber-200 bg-amber-50 text-amber-900"
-                : "border-red-200 bg-red-50 text-red-700"
-          }`}
+          className={`flex items-start gap-2.5 rounded-md border px-4 py-3 text-sm ${feedback.type === "success"
+            ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+            : feedback.type === "offline"
+              ? "border-amber-200 bg-amber-50 text-amber-900"
+              : "border-red-200 bg-red-50 text-red-700"
+            }`}
         >
           {feedback.type === "success" ? (
             <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
@@ -377,9 +384,8 @@ export function PrControlSourcesPage({
               </h2>
               <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600">
                 <span
-                  className={`h-2 w-2 rounded-full ${
-                    auth.connected ? "bg-emerald-500" : "bg-slate-300"
-                  }`}
+                  className={`h-2 w-2 rounded-full ${auth.connected ? "bg-emerald-500" : "bg-slate-300"
+                    }`}
                 />
                 {auth.connected ? "Connected" : "Not connected"}
               </span>
@@ -440,7 +446,7 @@ export function PrControlSourcesPage({
               className="inline-flex items-center gap-1.5 rounded-full bg-[#141418] px-3.5 py-2 text-sm font-semibold text-white hover:bg-[#24242c]"
             >
               <Plus className="h-4 w-4" />
-              Add PR Control Spreadsheet
+              Add Spreadsheet
             </button>
           </div>
         </CardHeader>
@@ -453,7 +459,7 @@ export function PrControlSourcesPage({
                 No Google Spreadsheets Registered Yet
               </p>
               <p className="max-w-md text-sm text-slate-500">
-                Click <strong>Add PR Control Spreadsheet</strong> to select an
+                Click <strong>Add Spreadsheet</strong> to select an
                 existing Google Sheet from Drive or paste its Spreadsheet URL/ID.
               </p>
             </div>
@@ -765,7 +771,7 @@ export function PrControlSourcesPage({
         </div>
       )}
 
-      {/* Add PR Control Spreadsheet Modal */}
+      {/* Add Spreadsheet Modal */}
       {showAddSource && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
           <Card className="w-full max-w-lg shadow-xl">

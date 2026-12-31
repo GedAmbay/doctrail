@@ -19,13 +19,19 @@ export function DashboardPage({
 
   useEffect(() => {
     let mounted = true;
-    getDashboardSummary()
-      .then((dash) => {
-        if (mounted) setSummary(dash);
-      })
-      .catch(() => {});
+    const loadSummary = () => {
+      getDashboardSummary()
+        .then((dash) => {
+          if (mounted) setSummary(dash);
+        })
+        .catch(() => {});
+    };
+
+    loadSummary();
+    window.addEventListener("doctrail:synced", loadSummary);
     return () => {
       mounted = false;
+      window.removeEventListener("doctrail:synced", loadSummary);
     };
   }, []);
 
@@ -99,7 +105,7 @@ export function DashboardPage({
             <p
               className={`mt-2 text-3xl font-bold tracking-tight tabular-nums ${m.accent}`}
             >
-              {m.value !== null ? m.value : "â€”"}
+              {m.value !== null ? m.value : "—"}
             </p>
           </Card>
         ))}
@@ -158,7 +164,7 @@ export function DashboardPage({
         <Card className="overflow-hidden">
           <CardHeader className="flex items-center justify-between bg-[#fafbfc]">
             <h2 className="text-[15px] font-semibold text-[#141418]">
-              Latest PRs
+              Latest Purchase Requests
             </h2>
             <button
               type="button"
@@ -187,7 +193,7 @@ export function DashboardPage({
                     </span>
                     <div className="min-w-0">
                       <p className="truncate font-medium text-[#141418]">
-                        {doc.particulars || doc.requestingOffice || "â€”"}
+                        {doc.particulars || doc.requestingOffice || "—"}
                       </p>
                       <p className="font-mono text-xs text-[#8c909c] tabular-nums">
                         {doc.prNumber}
@@ -237,7 +243,7 @@ export function DashboardPage({
                     {m.prNumber}
                   </span>
                   <span className="truncate text-[#6b7080]">
-                    {m.origin} â†’ {m.destination}
+                    {m.origin} → {m.destination}
                   </span>
                 </div>
                 <span className="ml-3 shrink-0 text-xs text-[#757a88] tabular-nums">

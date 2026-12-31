@@ -3,7 +3,7 @@ use tauri::State;
 use crate::db::Database;
 use crate::models::{GoogleSheetsMapping, GoogleSheetsSource, SyncLog};
 use crate::services::google_sheets::{
-    self, DriveSpreadsheetItem, GoogleAuthStatus, GoogleSheetSourceSummary,
+    self, AutoSyncSummary, DriveSpreadsheetItem, GoogleAuthStatus, GoogleSheetSourceSummary,
     RegisterSheetSourceInput, SaveSheetMappingInput, SpreadsheetTabsInfo, SyncChangeReviewItem,
     SyncExecutionResult,
 };
@@ -95,6 +95,12 @@ pub fn sync_google_sheet_source(
 ) -> Result<SyncExecutionResult, String> {
     let actor = triggered_by.unwrap_or_else(|| "BAC Staff".to_string());
     db.with_conn(|conn| google_sheets::sync_google_sheet_source(conn, &source_id, &actor))
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn sync_all_active_sources(db: State<'_, Database>) -> Result<AutoSyncSummary, String> {
+    db.with_conn(google_sheets::sync_all_active_sources)
         .map_err(|e| e.to_string())
 }
 

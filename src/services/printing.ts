@@ -26,7 +26,7 @@ export async function getTrackingSlipSettings(): Promise<TrackingSlipSettings> {
       showAmount: true,
       movementRows: 8,
       footerNote:
-        "Attach this slip to the Purchase Request folder. Scan the barcode on every IN/OUT handover.",
+        "REMINDER: Do not detach this slip from the Purchase Request folder.",
       defaultPrinterName: "",
     };
   }

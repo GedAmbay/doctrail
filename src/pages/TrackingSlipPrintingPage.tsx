@@ -480,8 +480,8 @@ export function TrackingSlipPrintingPage({
           <div className="max-h-[540px] divide-y divide-slate-100 overflow-y-auto">
             {documents.length === 0 ? (
               <p className="p-5 text-center text-sm text-slate-500">
-                No registered PR documents yet. Register a PR in Documents first
-                to generate its tracking slip.
+                No PR documents yet. Sync from Google Sheets to generate
+                tracking slips.
               </p>
             ) : (
               documents.map((doc) => {
@@ -518,41 +518,24 @@ export function TrackingSlipPrintingPage({
           </div>
         </Card>
 
-        {/* Live A4 Slip Preview(s) */}
+        {/* Live Half-A4 Slip Preview(s) */}
         <div className="space-y-6 lg:col-span-8">
           {loadingSlips ? (
             <Card className="no-print">
               <CardContent className="py-16 text-center text-sm text-slate-500">
-                Generating local Code 128 barcode and A4 tracking slip...
+                Generating Code 128 barcode and Half-A4 tracking slip...
               </CardContent>
             </Card>
           ) : slips.length === 0 ? (
             <Card className="no-print">
               <CardContent className="py-16 text-center text-sm text-slate-500">
                 Select one or more PR documents on the left to preview and print
-                their A4 tracking slips. Works completely offline.
+                their Half-A4 tracking slips.
               </CardContent>
             </Card>
           ) : (
             slips.map((slip) => (
               <div key={slip.document.id} className="space-y-2">
-                <div className="no-print flex items-center justify-between text-sm text-slate-600">
-                  <span>
-                    Preview for{" "}
-                    <strong className="font-mono text-[#141418]">
-                      PR {slip.document.prNumber}
-                    </strong>{" "}
-                    ({slip.previousPrintCount} previous print
-                    {slip.previousPrintCount === 1 ? "" : "s"})
-                  </span>
-                  <Badge
-                    variant={
-                      slip.nextPrintType === "Original" ? "in" : "out"
-                    }
-                  >
-                    Next Print: {slip.nextPrintType}
-                  </Badge>
-                </div>
                 <TrackingSlipPreview slip={slip} />
               </div>
             ))

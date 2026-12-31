@@ -134,6 +134,17 @@ pub struct SyncExecutionResult {
     pub message: String,
 }
 
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AutoSyncSummary {
+    pub synced_sources: usize,
+    pub total_imported: i32,
+    pub total_changes_flagged: i32,
+    pub offline: bool,
+    pub skipped_unauthenticated: bool,
+    pub synced_at: String,
+}
+
 /// Extracts an immutable Google Spreadsheet ID from either a full Google Sheets URL
 /// (`https://docs.google.com/spreadsheets/d/<ID>/edit...`) or a raw ID string.
 pub fn extract_spreadsheet_id(input: &str) -> Result<String, String> {
@@ -1225,6 +1236,80 @@ pub fn sync_google_sheet_source(
         sync_log,
         offline: false,
         message,
+    })
+}
+
+/// Automatically synchronizes all `active` Google Sheets sources that have an
+/// active worksheet/column mapping configured. Silently skips if Google OAuth
+/// is not connected yet, and deletes no-op auto-sync log rows (0 imported,
+/// 0 changes, no errors) so `sync_logs` stays clean.
+pub fn sync_all_active_sources(conn: &mut Connection) -> Result<AutoSyncSummary, DbError> {
+    let now = Utc::now().to_rfc3339();
+
+    let auth = get_google_auth_status().unwrap_or(GoogleAuthStatus {
+        has_client_config: false,
+        connected: false,
+        email: None,
+        expires_at: None,
+    });
+    if !auth.connected {
+        return Ok(AutoSyncSummary {
+            synced_sources: 0,
+            total_imported: 0,
+            total_changes_flagged: 0,
+            offline: false,
+            skipped_unauthenticated: true,
+            synced_at: now,
+        });
+    }
+
+    let active_source_ids: Vec<String> = {
+        let mut stmt = conn.prepare(
+            "SELECT s.id
+             FROM google_sheets_sources s
+             INNER JOIN google_sheets_mappings m
+               ON m.source_id = s.id AND m.is_active = 1
+             WHERE s.status = 'active'",
+        )?;
+        stmt.query_map([], |row| row.get(0))?
+            .collect::<Result<Vec<String>, _>>()?
+    };
+
+    let mut synced_sources = 0usize;
+    let mut total_imported = 0i32;
+    let mut total_changes_flagged = 0i32;
+    let mut offline = false;
+
+    for source_id in active_source_ids {
+        let result = sync_google_sheet_source(conn, &source_id, "Auto-Sync")?;
+        if result.offline {
+            offline = true;
+            // Don't flood sync_logs with repeated offline auto-sync attempts
+            let _ = conn.execute("DELETE FROM sync_logs WHERE id = ?1", params![result.sync_log.id]);
+            break;
+        }
+
+        synced_sources += 1;
+        total_imported += result.sync_log.records_imported;
+        total_changes_flagged += result.sync_log.changes_flagged;
+
+        // Keep sync_logs clean: remove no-op background auto-sync rows
+        if result.sync_log.records_imported == 0
+            && result.sync_log.changes_flagged == 0
+            && result.sync_log.error_message.is_none()
+            && result.sync_log.status == "success"
+        {
+            let _ = conn.execute("DELETE FROM sync_logs WHERE id = ?1", params![result.sync_log.id]);
+        }
+    }
+
+    Ok(AutoSyncSummary {
+        synced_sources,
+        total_imported,
+        total_changes_flagged,
+        offline,
+        skipped_unauthenticated: false,
+        synced_at: Utc::now().to_rfc3339(),
     })
 }
 
