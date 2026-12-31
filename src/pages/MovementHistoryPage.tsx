@@ -40,40 +40,40 @@ export function MovementHistoryPage({
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-[260px] flex-1 max-w-md">
-          <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search PR no., office, origin, destination, or personnel..."
-            className="w-full rounded-md border border-slate-300 bg-white py-2 pr-3 pl-9 text-sm focus:border-blue-600 focus:outline-none"
+            placeholder="Search PR no., office, origin, destination..."
+            className="h-10 w-full rounded-md border border-slate-200 bg-white pr-3 pl-8.5 text-sm"
           />
         </div>
 
         <select
           value={movementType}
           onChange={(e) => setMovementType(e.target.value)}
-          className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-blue-600 focus:outline-none"
+          className="h-10 rounded-md border border-slate-200 bg-white px-2.5 text-sm text-slate-700"
         >
-          <option value="">All Movement Types</option>
-          <option value="IN">IN / Received</option>
-          <option value="OUT">OUT / Released</option>
-          <option value="VOID">VOID</option>
+          <option value="">All Types</option>
+          <option value="IN">IN · Received</option>
+          <option value="OUT">OUT · Released</option>
+          <option value="VOID">Voided</option>
         </select>
       </div>
 
       <Card>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-600">
+            <thead className="border-b border-slate-200/90 bg-slate-50/70 text-xs font-medium uppercase tracking-wider text-slate-500">
               <tr>
-                <th className="px-4 py-3">Timestamp</th>
-                <th className="px-4 py-3">PR No.</th>
-                <th className="px-4 py-3">Type</th>
-                <th className="px-4 py-3">Origin → Destination</th>
-                <th className="px-4 py-3">Released By</th>
-                <th className="px-4 py-3">Received By</th>
-                <th className="px-4 py-3">Remarks</th>
+                <th className="px-4 py-2.5">Date &amp; Time</th>
+                <th className="px-4 py-2.5">PR No.</th>
+                <th className="px-4 py-2.5">Type</th>
+                <th className="px-4 py-2.5">Origin → Destination</th>
+                <th className="px-4 py-2.5">Released By</th>
+                <th className="px-4 py-2.5">Received By</th>
+                <th className="px-4 py-2.5">Remarks</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -81,7 +81,7 @@ export function MovementHistoryPage({
                 <tr>
                   <td
                     colSpan={7}
-                    className="px-4 py-10 text-center text-sm text-slate-500"
+                    className="px-4 py-10 text-center text-sm text-slate-400"
                   >
                     Loading movement history...
                   </td>
@@ -90,10 +90,10 @@ export function MovementHistoryPage({
                 <tr>
                   <td
                     colSpan={7}
-                    className="px-4 py-12 text-center text-sm text-slate-500"
+                    className="px-4 py-12 text-center text-sm text-slate-400"
                   >
-                    No document movements recorded yet. Open a document or scan
-                    a barcode to record IN/OUT movements.
+                    No movements recorded yet. Open a document or scan a barcode
+                    to log custody transfers.
                   </td>
                 </tr>
               ) : (
@@ -101,17 +101,17 @@ export function MovementHistoryPage({
                   <tr
                     key={item.id}
                     onClick={() => onOpenDocument(item.documentId)}
-                    className={`cursor-pointer transition-colors hover:bg-blue-50/50 ${
-                      item.isVoided ? "bg-slate-50/70 text-slate-400" : ""
+                    className={`cursor-pointer transition-colors hover:bg-slate-50/90 ${
+                      item.isVoided ? "bg-slate-50/60 text-slate-400" : ""
                     }`}
                   >
-                    <td className="px-4 py-3 text-xs whitespace-nowrap">
+                    <td className="px-4 py-2.5 text-xs text-slate-500 tabular-nums whitespace-nowrap">
                       {formatDateTime(item.createdAt)}
                     </td>
-                    <td className="px-4 py-3 font-mono font-semibold text-[#0f2942]">
+                    <td className="px-4 py-2.5 font-mono font-semibold text-slate-900 tabular-nums whitespace-nowrap">
                       {item.prNumber}
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="px-4 py-2.5 whitespace-nowrap">
                       <div className="flex items-center gap-1.5">
                         <StatusBadge status={item.movementType} />
                         {item.isVoided && (
@@ -120,17 +120,17 @@ export function MovementHistoryPage({
                       </div>
                     </td>
                     <td
-                      className={`px-4 py-3 ${item.isVoided ? "line-through" : ""}`}
+                      className={`px-4 py-2.5 ${item.isVoided ? "line-through" : "text-slate-700"}`}
                     >
                       {item.origin} → {item.destination}
                     </td>
-                    <td className="px-4 py-3 text-slate-700">
+                    <td className="px-4 py-2.5 text-slate-600">
                       {item.releasedBy || "—"}
                     </td>
-                    <td className="px-4 py-3 text-slate-700">
+                    <td className="px-4 py-2.5 text-slate-600">
                       {item.receivedBy || "—"}
                     </td>
-                    <td className="max-w-xs truncate px-4 py-3 text-xs text-slate-600">
+                    <td className="max-w-lg truncate px-4 py-2.5 text-slate-500">
                       {item.remarks || "—"}
                     </td>
                   </tr>

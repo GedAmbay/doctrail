@@ -1,13 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import {
-  ArrowLeft,
-  ArrowLeftRight,
-  Ban,
-  Printer,
-  Clock,
-  MapPin,
-  User as UserIcon,
-} from "lucide-react";
+import { ArrowLeft, Ban, Printer } from "lucide-react";
 import { Card, CardContent, CardHeader } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { StatusBadge } from "@/components/ui/StatusBadge";
@@ -120,8 +112,8 @@ export function DocumentDetailPage({
 
   if (loading) {
     return (
-      <div className="py-12 text-center text-sm text-slate-500">
-        Loading document details...
+      <div className="py-12 text-center text-sm text-slate-400">
+        Loading document...
       </div>
     );
   }
@@ -134,10 +126,10 @@ export function DocumentDetailPage({
           onClick={onBack}
           className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-slate-900"
         >
-          <ArrowLeft className="h-4 w-4" />
+          <ArrowLeft className="h-3.5 w-3.5" />
           Back to Documents
         </button>
-        <div className="rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+        <div className="rounded-md border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">
           {error ?? "Document not found."}
         </div>
       </div>
@@ -147,28 +139,28 @@ export function DocumentDetailPage({
   const { document: doc, movements, printCount } = detail;
 
   return (
-    <div className="space-y-6">
-      {/* Top Bar */}
+    <div className="space-y-5">
+      {/* Header Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[#e6e8ee] bg-white px-3.5 text-sm font-medium text-[#525560] hover:bg-[#f7f8fa]"
           >
-            <ArrowLeft className="h-4 w-4" />
+            <ArrowLeft className="h-3.5 w-3.5" />
             Back
           </button>
           <div>
             <div className="flex items-center gap-2.5">
-              <h2 className="font-mono text-xl font-bold text-[#0f2942]">
+              <h2 className="font-mono text-lg font-semibold text-slate-900 tabular-nums">
                 PR {doc.prNumber}
               </h2>
               <StatusBadge status={doc.status} />
             </div>
             <p className="text-xs text-slate-500">
-              Control Year {doc.controlYear} · Month{" "}
-              {String(doc.controlMonth).padStart(2, "0")} · Barcode:{" "}
+              Control {doc.controlYear}-
+              {String(doc.controlMonth).padStart(2, "0")} Â· Barcode{" "}
               <span className="font-mono">{doc.barcodeValue}</span>
             </p>
           </div>
@@ -177,57 +169,66 @@ export function DocumentDetailPage({
         <button
           type="button"
           onClick={() => onOpenPrintSlip(doc.id)}
-          className="inline-flex items-center gap-2 rounded-md bg-[#0f2942] px-4 py-2 text-sm font-medium text-white shadow-xs transition hover:bg-[#173a5c]"
+          className="inline-flex h-10 items-center gap-2 rounded-full border border-[#e6e8ee] bg-white py-1 pl-1.5 pr-4 text-sm font-medium text-[#1a6df5] shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition hover:border-[#bfdbfe] hover:bg-[#eff6ff]"
         >
-          <Printer className="h-4 w-4" />
-          Print Tracking Slip ({printCount} printed)
+          <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#1a6df5] text-white">
+            <Printer className="h-3.5 w-3.5" />
+          </span>
+          Print Tracking Slip
+          {printCount > 0 && (
+            <span className="rounded-full bg-[#eff6ff] px-2 py-0.5 text-xs font-semibold text-[#1a6df5] tabular-nums">
+              {printCount}
+            </span>
+          )}
         </button>
       </div>
 
-      {/* Document Info + Current Custody */}
-      <div className="grid gap-6 lg:grid-cols-3">
+      {/* Info + Current Custody */}
+      <div className="grid gap-5 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <CardHeader>
-            <h3 className="text-sm font-semibold text-slate-900">
+            <h3 className="text-[15px] font-semibold text-slate-900">
               Document Information
             </h3>
           </CardHeader>
           <CardContent className="grid gap-4 text-sm sm:grid-cols-2">
             <div>
-              <p className="text-xs font-medium text-slate-500">
-                Requesting Office
+              <p className="text-xs font-medium text-slate-400">
+                End User / Requesting Office
               </p>
-              <p className="mt-1 font-medium text-slate-900">
-                {doc.requestingOffice}
+              <p className="mt-1 text-sm font-medium text-slate-900">
+                {doc.requestingOffice || "â€”"}
               </p>
             </div>
             <div>
-              <p className="text-xs font-medium text-slate-500">Amount</p>
-              <p className="mt-1 font-medium text-slate-900">
+              <p className="text-xs font-medium text-slate-400">
+                ABC / Amount
+              </p>
+              <p className="mt-1 text-sm font-medium text-slate-900 tabular-nums">
                 {formatCurrency(doc.amount)}
               </p>
             </div>
             <div className="sm:col-span-2">
-              <p className="text-xs font-medium text-slate-500">
-                Particulars / Purpose
+              <p className="text-xs font-medium text-slate-400">
+                Project Title / Particulars
               </p>
-              <p className="mt-1 text-slate-800">{doc.particulars}</p>
+              <p className="mt-1 text-sm text-slate-800">
+                {doc.particulars || "â€”"}
+              </p>
             </div>
             <div>
-              <p className="text-xs font-medium text-slate-500">
+              <p className="text-xs font-medium text-slate-400">
                 Date Registered
               </p>
-              <p className="mt-1 text-slate-700">
+              <p className="mt-1 text-slate-700 tabular-nums">
                 {formatDateTime(doc.createdAt)}
               </p>
             </div>
             <div>
-              <p className="text-xs font-medium text-slate-500">
-                PR Control Source
-              </p>
+              <p className="text-xs font-medium text-slate-400">Source</p>
               <p className="mt-1 text-slate-700">
                 {doc.sourceSheetId
-                  ? `Google Sheet (${doc.sourceTabName ?? "Synced"} · Row ${doc.sourceRowReference ?? "—"})`
+                  ? `Google Sheets Â· ${doc.sourceTabName ?? "Synced"} (${doc.sourceRowReference ?? "â€”"})`
                   : "Manual Registration"}
               </p>
             </div>
@@ -236,35 +237,32 @@ export function DocumentDetailPage({
 
         <Card>
           <CardHeader>
-            <h3 className="text-sm font-semibold text-slate-900">
+            <h3 className="text-[15px] font-semibold text-slate-900">
               Current Custody
             </h3>
           </CardHeader>
-          <CardContent className="space-y-4 text-sm">
-            <div className="flex items-start gap-2.5">
-              <MapPin className="mt-0.5 h-4 w-4 text-slate-400" />
-              <div>
-                <p className="text-xs text-slate-500">Current Location</p>
-                <p className="font-semibold text-slate-900">
-                  {doc.currentLocationName || "—"}
-                </p>
-              </div>
+          <CardContent className="space-y-3.5 text-sm">
+            <div>
+              <p className="text-xs font-medium text-slate-400">Location</p>
+              <p className="mt-0.5 text-sm font-medium text-slate-900">
+                {doc.currentLocationName || "â€”"}
+              </p>
             </div>
-            <div className="flex items-start gap-2.5">
-              <UserIcon className="mt-0.5 h-4 w-4 text-slate-400" />
-              <div>
-                <p className="text-xs text-slate-500">Current Holder</p>
-                <p className="font-semibold text-slate-900">
-                  {doc.currentHolderName || "—"}
-                </p>
-              </div>
+            <div className="border-t border-slate-100 pt-3">
+              <p className="text-xs font-medium text-slate-400">
+                Current Holder
+              </p>
+              <p className="mt-0.5 text-sm font-medium text-slate-900">
+                {doc.currentHolderName || "â€”"}
+              </p>
             </div>
-            <div className="flex items-start gap-2.5">
-              <Clock className="mt-0.5 h-4 w-4 text-slate-400" />
-              <div>
-                <p className="text-xs text-slate-500">Last Updated</p>
-                <p className="text-slate-700">{formatDateTime(doc.updatedAt)}</p>
-              </div>
+            <div className="border-t border-slate-100 pt-3">
+              <p className="text-xs font-medium text-slate-400">
+                Last Updated
+              </p>
+              <p className="mt-0.5 text-slate-700 tabular-nums">
+                {formatDateTime(doc.updatedAt)}
+              </p>
             </div>
           </CardContent>
         </Card>
@@ -273,59 +271,51 @@ export function DocumentDetailPage({
       {/* Record Movement Form */}
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <ArrowLeftRight className="h-4 w-4 text-[#0f2942]" />
-              <h3 className="text-sm font-semibold text-slate-900">
-                Record Document Movement (IN / OUT)
-              </h3>
-            </div>
-            <span className="text-xs text-slate-500">
-              Timestamp is recorded automatically
-            </span>
-          </div>
+          <h3 className="text-[15px] font-semibold text-slate-900">
+            Record Movement
+          </h3>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleRecordMovement} className="space-y-4">
             {movementError && (
-              <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+              <div className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
                 {movementError}
               </div>
             )}
 
-            <div className="grid gap-4 sm:grid-cols-3">
+            <div className="grid gap-3.5 sm:grid-cols-3">
               <div>
-                <label className="block text-xs font-medium text-slate-700">
-                  Movement Type *
+                <label className="block text-sm font-medium text-slate-700">
+                  Movement Type
                 </label>
-                <div className="mt-1 grid grid-cols-2 gap-2">
+                <div className="mt-1 grid grid-cols-2 rounded-md border border-slate-200 bg-slate-50 p-0.5">
                   <button
                     type="button"
                     onClick={() => setMovementType("OUT")}
-                    className={`rounded-md border py-2 text-sm font-semibold transition ${
+                    className={`h-8 rounded text-sm font-medium transition ${
                       movementType === "OUT"
-                        ? "border-amber-500 bg-amber-50 text-amber-900"
-                        : "border-slate-300 bg-white text-slate-600 hover:bg-slate-50"
+                        ? "bg-white text-amber-800 shadow-2xs ring-1 ring-slate-200"
+                        : "text-slate-500 hover:text-slate-800"
                     }`}
                   >
-                    OUT / Release
+                    OUT Â· Release
                   </button>
                   <button
                     type="button"
                     onClick={() => setMovementType("IN")}
-                    className={`rounded-md border py-2 text-sm font-semibold transition ${
+                    className={`h-8 rounded text-sm font-medium transition ${
                       movementType === "IN"
-                        ? "border-emerald-500 bg-emerald-50 text-emerald-900"
-                        : "border-slate-300 bg-white text-slate-600 hover:bg-slate-50"
+                        ? "bg-white text-emerald-700 shadow-2xs ring-1 ring-slate-200"
+                        : "text-slate-500 hover:text-slate-800"
                     }`}
                   >
-                    IN / Receive
+                    IN Â· Receive
                   </button>
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-700">
+                <label className="block text-sm font-medium text-slate-700">
                   Origin *
                 </label>
                 <input
@@ -333,13 +323,12 @@ export function DocumentDetailPage({
                   required
                   value={origin}
                   onChange={(e) => setOrigin(e.target.value)}
-                  placeholder="Office or person releasing"
-                  className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-blue-600 focus:outline-none"
+                  className="mt-1 h-10 w-full rounded-md border border-slate-200 px-3 text-sm"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-700">
+                <label className="block text-sm font-medium text-slate-700">
                   Destination *
                 </label>
                 <input
@@ -352,14 +341,14 @@ export function DocumentDetailPage({
                       ? "BAC Office"
                       : "e.g. Budget Office / Mayor's Office"
                   }
-                  className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-blue-600 focus:outline-none"
+                  className="mt-1 h-10 w-full rounded-md border border-slate-200 px-3 text-sm"
                 />
               </div>
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-3">
+            <div className="grid gap-3.5 sm:grid-cols-3">
               <div>
-                <label className="block text-xs font-medium text-slate-700">
+                <label className="block text-sm font-medium text-slate-700">
                   Released By *
                 </label>
                 <input
@@ -367,12 +356,12 @@ export function DocumentDetailPage({
                   required
                   value={releasedBy}
                   onChange={(e) => setReleasedBy(e.target.value)}
-                  className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-blue-600 focus:outline-none"
+                  className="mt-1 h-10 w-full rounded-md border border-slate-200 px-3 text-sm"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-700">
+                <label className="block text-sm font-medium text-slate-700">
                   Received By *
                 </label>
                 <input
@@ -380,21 +369,21 @@ export function DocumentDetailPage({
                   required
                   value={receivedBy}
                   onChange={(e) => setReceivedBy(e.target.value)}
-                  placeholder="Receiving employee name"
-                  className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-blue-600 focus:outline-none"
+                  placeholder="Receiving employee"
+                  className="mt-1 h-10 w-full rounded-md border border-slate-200 px-3 text-sm"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-700">
-                  Remarks (optional)
+                <label className="block text-sm font-medium text-slate-700">
+                  Remarks
                 </label>
                 <input
                   type="text"
                   value={remarks}
                   onChange={(e) => setRemarks(e.target.value)}
-                  placeholder="Notes or instructions..."
-                  className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-blue-600 focus:outline-none"
+                  placeholder="Optional notes"
+                  className="mt-1 h-10 w-full rounded-md border border-slate-200 px-3 text-sm"
                 />
               </div>
             </div>
@@ -403,10 +392,10 @@ export function DocumentDetailPage({
               <button
                 type="submit"
                 disabled={savingMovement}
-                className="rounded-md bg-[#1d4ed8] px-4 py-2 text-sm font-medium text-white shadow-xs hover:bg-[#1e40af] disabled:opacity-50"
+                className="h-10 rounded-full bg-[#141418] px-5 text-sm font-medium text-white transition hover:bg-[#24242c] disabled:opacity-50"
               >
                 {savingMovement
-                  ? "Saving..."
+                  ? "Recording..."
                   : `Record ${movementType} Movement`}
               </button>
             </div>
@@ -414,27 +403,21 @@ export function DocumentDetailPage({
         </CardContent>
       </Card>
 
-      {/* Append-Only Movement History */}
+      {/* Movement History */}
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-slate-900">
-              Append-Only Movement History ({movements.length})
-            </h3>
-            <span className="text-xs text-slate-500">
-              Original records are preserved permanently; corrections append a
-              VOID entry.
-            </span>
-          </div>
+          <h3 className="text-[15px] font-semibold text-slate-900">
+            Movement History ({movements.length})
+          </h3>
         </CardHeader>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-600">
+            <thead className="border-b border-slate-200/90 bg-slate-50/70 text-xs font-medium uppercase tracking-wider text-slate-500">
               <tr>
-                <th className="px-4 py-2.5">Timestamp</th>
+                <th className="px-4 py-2.5">Date &amp; Time</th>
                 <th className="px-4 py-2.5">Type</th>
-                <th className="px-4 py-2.5">Origin → Destination</th>
-                <th className="px-4 py-2.5">Released / Received</th>
+                <th className="px-4 py-2.5">Route</th>
+                <th className="px-4 py-2.5">Personnel</th>
                 <th className="px-4 py-2.5">Remarks</th>
                 <th className="px-4 py-2.5 text-right">Action</th>
               </tr>
@@ -444,46 +427,46 @@ export function DocumentDetailPage({
                 <tr>
                   <td
                     colSpan={6}
-                    className="px-4 py-8 text-center text-sm text-slate-500"
+                    className="px-4 py-10 text-center text-sm text-slate-400"
                   >
-                    No movements recorded yet for PR {doc.prNumber}.
+                    No movements recorded for PR {doc.prNumber}.
                   </td>
                 </tr>
               ) : (
                 movements.map((m) => (
                   <tr
                     key={m.id}
-                    className={m.isVoided ? "bg-slate-50/70 text-slate-400" : ""}
+                    className={m.isVoided ? "bg-slate-50/60 text-slate-400" : ""}
                   >
-                    <td className="px-4 py-3 text-xs whitespace-nowrap">
+                    <td className="px-4 py-2.5 text-xs tabular-nums whitespace-nowrap">
                       {formatDateTime(m.createdAt)}
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="px-4 py-2.5 whitespace-nowrap">
                       <div className="flex items-center gap-1.5">
                         <StatusBadge status={m.movementType} />
                         {m.isVoided && <Badge variant="neutral">Voided</Badge>}
                       </div>
                     </td>
                     <td
-                      className={`px-4 py-3 ${m.isVoided ? "line-through" : ""}`}
+                      className={`px-4 py-2.5 ${m.isVoided ? "line-through" : "text-slate-800"}`}
                     >
-                      {m.origin} → {m.destination}
+                      {m.origin} â†’ {m.destination}
                     </td>
-                    <td className="px-4 py-3 text-xs">
-                      <div>Rel: {m.releasedBy || "—"}</div>
-                      <div>Rec: {m.receivedBy || "—"}</div>
+                    <td className="px-4 py-2.5 text-xs text-slate-600">
+                      <div>Rel: {m.releasedBy || "â€”"}</div>
+                      <div>Rec: {m.receivedBy || "â€”"}</div>
                     </td>
-                    <td className="px-4 py-3 text-xs text-slate-600">
-                      {m.remarks || "—"}
+                    <td className="px-4 py-2.5 text-slate-600">
+                      {m.remarks || "â€”"}
                     </td>
-                    <td className="px-4 py-3 text-right">
+                    <td className="px-4 py-2.5 text-right">
                       {!m.isVoided &&
                         (m.movementType === "IN" ||
                           m.movementType === "OUT") && (
                           <button
                             type="button"
                             onClick={() => setVoidTargetId(m.id)}
-                            className="inline-flex items-center gap-1 rounded border border-red-200 bg-white px-2 py-1 text-xs font-medium text-red-700 hover:bg-red-50"
+                            className="inline-flex items-center gap-1 rounded border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50"
                           >
                             <Ban className="h-3 w-3" />
                             Void
@@ -498,58 +481,58 @@ export function DocumentDetailPage({
         </div>
       </Card>
 
-      {/* Non-destructive Void Modal */}
+      {/* Void Modal */}
       {voidTargetId && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-          <Card className="w-full max-w-md shadow-xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-[1px]">
+          <Card className="w-full max-w-md shadow-lg">
             <CardHeader>
-              <h3 className="text-base font-semibold text-slate-900">
+              <h3 className="text-sm font-semibold text-slate-900">
                 Void Movement Record
               </h3>
-              <p className="mt-1 text-xs text-slate-500">
-                The original movement record will be retained and marked as
-                voided, and a VOID entry will be appended to the history.
+              <p className="mt-0.5 text-xs text-slate-500">
+                The original entry stays in the log as voided and a VOID entry
+                is appended.
               </p>
             </CardHeader>
             <CardContent>
-              <form onSubmit={handleConfirmVoid} className="space-y-4">
+              <form onSubmit={handleConfirmVoid} className="space-y-3.5">
                 <div>
-                  <label className="block text-xs font-medium text-slate-700">
-                    Reason for Void / Correction *
+                  <label className="block text-sm font-medium text-slate-700">
+                    Reason *
                   </label>
                   <textarea
                     required
                     rows={3}
                     value={voidReason}
                     onChange={(e) => setVoidReason(e.target.value)}
-                    placeholder="Explain why this movement entry is being voided..."
-                    className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-blue-600 focus:outline-none"
+                    placeholder="Explain why this entry is being voided..."
+                    className="mt-1 w-full rounded-md border border-slate-200 px-3 py-2 text-sm"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-700">
-                    Voided By *
+                  <label className="block text-sm font-medium text-slate-700">
+                    Recorded By *
                   </label>
                   <input
                     type="text"
                     required
                     value={voidActor}
                     onChange={(e) => setVoidActor(e.target.value)}
-                    className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-blue-600 focus:outline-none"
+                    className="mt-1 h-10 w-full rounded-md border border-slate-200 px-3 text-sm"
                   />
                 </div>
-                <div className="flex justify-end gap-2">
+                <div className="flex justify-end gap-2 border-t border-slate-100 pt-3">
                   <button
                     type="button"
                     onClick={() => setVoidTargetId(null)}
-                    className="rounded-md border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                    className="h-10 rounded-md border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-700"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={voiding}
-                    className="rounded-md bg-red-600 px-3.5 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
+                    className="h-10 rounded-full bg-[#1a6df5] px-4 text-sm font-medium text-white hover:bg-[#1456cc] disabled:opacity-50"
                   >
                     {voiding ? "Voiding..." : "Confirm Void"}
                   </button>

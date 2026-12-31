@@ -2,7 +2,7 @@
   "name": "doctrail",
   "private": true,
   "version": "0.1.0",
-  "description": "DocTrail — Procurement Document Tracking System for BAC Office",
+  "description": "DocTrail — Document Tracking System for BAC Office",
   "type": "module",
   "scripts": {
     "dev": "vite",

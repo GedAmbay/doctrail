@@ -1,10 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  AlertCircle,
-  ExternalLink,
-  ScanBarcode,
-  Search,
-} from "lucide-react";
+import { AlertCircle, ChevronRight, Search } from "lucide-react";
 import { Card, CardContent, CardHeader } from "@/components/ui/Card";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import {
@@ -41,7 +36,6 @@ export function ScanBarcodePage({ onOpenDocument }: ScanBarcodePageProps) {
     });
   }, []);
 
-  // Automatically focus the HID scanner input on page open
   useEffect(() => {
     inputRef.current?.focus();
   }, []);
@@ -53,14 +47,12 @@ export function ScanBarcodePage({ onOpenDocument }: ScanBarcodePageProps) {
         autoSubmitTimerRef.current = null;
       }
 
-      // Strip accidental control characters / whitespace from HID scanners
       const raw = rawInput.replace(/[\r\n\t]/g, "").trim();
       if (!raw) {
         refocusScanner();
         return;
       }
 
-      // Prevent duplicate submissions from repeated Enter/auto events within 700ms
       const now = Date.now();
       if (
         lastScanRef.current.value.toLowerCase() === raw.toLowerCase() &&
@@ -88,8 +80,6 @@ export function ScanBarcodePage({ onOpenDocument }: ScanBarcodePageProps) {
         setRecentScans((prev) =>
           [doc, ...prev.filter((item) => item.id !== doc.id)].slice(0, 6)
         );
-
-        // Automatically open the matching document record
         onOpenDocument(doc.id);
       } catch (err) {
         setError(err instanceof Error ? err.message : String(err));
@@ -101,8 +91,6 @@ export function ScanBarcodePage({ onOpenDocument }: ScanBarcodePageProps) {
     [onOpenDocument, refocusScanner]
   );
 
-  // If the scanner is NOT configured with an Enter suffix, auto-submit once a
-  // complete official PR number (YY-MM-NNN) finishes arriving (220ms idle).
   useEffect(() => {
     if (autoSubmitTimerRef.current !== null) {
       window.clearTimeout(autoSubmitTimerRef.current);
@@ -123,7 +111,6 @@ export function ScanBarcodePage({ onOpenDocument }: ScanBarcodePageProps) {
     };
   }, [scanInput, lookupCode]);
 
-  // Capture scanner keystrokes even if the input box lost focus
   useEffect(() => {
     const handleWindowKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
@@ -137,7 +124,6 @@ export function ScanBarcodePage({ onOpenDocument }: ScanBarcodePageProps) {
         return;
       }
 
-      // Ignore if typing in another input/textarea
       if (
         target &&
         (target.tagName === "INPUT" ||
@@ -172,26 +158,20 @@ export function ScanBarcodePage({ onOpenDocument }: ScanBarcodePageProps) {
   };
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className="w-full space-y-5 pt-2">
       <Card>
-        <CardHeader>
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#0f2942] text-white">
-              <ScanBarcode className="h-5 w-5" />
-            </div>
-            <div>
-              <h2 className="text-base font-semibold text-slate-900">
-                USB Barcode Scanner Ready
-              </h2>
-              <p className="text-xs text-slate-500">
-                Scan a Code 128 tracking slip barcode with your USB HID scanner
-                (supports Enter, Tab, or auto-lookup without suffix), or type an
-                official PR number manually.
-              </p>
-            </div>
+        <CardContent className="space-y-4 p-6">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-semibold text-slate-900">
+              Scan or Enter PR Number
+            </h2>
+            {lastScannedCode && (
+              <span className="font-mono text-sm text-slate-400">
+                Last: {lastScannedCode}
+              </span>
+            )}
           </div>
-        </CardHeader>
-        <CardContent className="space-y-4">
+
           <form onSubmit={handleScanSubmit} className="flex gap-2">
             <div className="relative flex-1">
               <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -202,60 +182,41 @@ export function ScanBarcodePage({ onOpenDocument }: ScanBarcodePageProps) {
                 autoComplete="off"
                 value={scanInput}
                 onChange={(e) => setScanInput(e.target.value)}
-                placeholder="Scan barcode or enter PR number (e.g. 27-01-001)..."
-                className="w-full rounded-md border-2 border-[#0f2942]/30 bg-white py-3 pr-4 pl-10 font-mono text-base text-slate-900 placeholder:font-sans placeholder:text-sm placeholder:text-slate-400 focus:border-[#1d4ed8] focus:outline-none"
+                placeholder="27-01-001"
+                className="h-10 w-full rounded-md border border-slate-300 bg-white pr-4 pl-10 font-mono text-sm text-slate-900 placeholder:text-slate-300"
               />
             </div>
             <button
               type="submit"
               disabled={searching}
-              className="rounded-md bg-[#1d4ed8] px-5 py-3 text-sm font-semibold text-white shadow-xs hover:bg-[#1e40af] disabled:opacity-50"
+              className="h-10 rounded-full bg-[#141418] px-4 text-sm font-medium text-white hover:bg-[#24242c] disabled:opacity-50"
             >
-              {searching ? "Looking up..." : "Lookup PR"}
+              {searching ? "..." : "Open"}
             </button>
           </form>
 
           {notFoundCode && (
-            <div className="flex items-start gap-3 rounded-md border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-              <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
-              <div>
-                <p className="font-semibold">Unregistered Barcode / PR Number</p>
-                <p className="mt-0.5 text-xs">
-                  No document matched{" "}
-                  <code className="rounded bg-amber-100 px-1.5 py-0.5 font-mono font-semibold">
-                    {notFoundCode}
-                  </code>
-                  . Verify that this PR has been synced from Google Sheets or
-                  registered in the Documents module.
-                </p>
-              </div>
+            <div className="flex items-center gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+              <AlertCircle className="h-4 w-4 shrink-0 text-amber-600" />
+              <span>
+                No PR found for <strong className="font-mono">{notFoundCode}</strong>
+              </span>
             </div>
           )}
 
           {error && (
-            <div className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+            <div className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
               {error}
             </div>
           )}
-
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-slate-50 px-3.5 py-2.5 text-xs text-slate-600">
-            <span>
-              Scanner Mode:{" "}
-              <strong>USB HID Keyboard-Wedge (Enter / Tab / Auto)</strong>
-            </span>
-            <span>
-              Last Received:{" "}
-              <strong className="font-mono">{lastScannedCode ?? "—"}</strong>
-            </span>
-          </div>
         </CardContent>
       </Card>
 
       {recentScans.length > 0 && (
         <Card>
           <CardHeader>
-            <h3 className="text-sm font-semibold text-slate-900">
-              Recently Scanned This Session
+            <h3 className="text-[15px] font-semibold text-slate-900">
+              Scanned This Session
             </h3>
           </CardHeader>
           <div className="divide-y divide-slate-100">
@@ -263,26 +224,27 @@ export function ScanBarcodePage({ onOpenDocument }: ScanBarcodePageProps) {
               <div
                 key={doc.id}
                 onClick={() => onOpenDocument(doc.id)}
-                className="flex cursor-pointer items-center justify-between px-5 py-3 hover:bg-blue-50/50"
+                className="group flex cursor-pointer items-center justify-between px-5 py-3 transition-colors hover:bg-slate-50/80"
               >
-                <div>
+                <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <span className="font-mono font-semibold text-[#0f2942]">
+                    <span className="font-mono text-sm font-semibold text-slate-900 tabular-nums">
                       {doc.prNumber}
                     </span>
                     <StatusBadge status={doc.status} />
                   </div>
-                  <p className="mt-0.5 text-xs text-slate-600">
-                    {doc.requestingOffice} · {doc.currentLocationName} (
-                    {doc.currentHolderName})
+                  <p className="mt-0.5 truncate text-sm text-slate-500">
+                    {doc.requestingOffice || "—"} · {doc.currentLocationName}
                   </p>
                 </div>
                 <div className="flex items-center gap-3 text-right">
-                  <div className="text-xs text-slate-500">
-                    <div>{formatCurrency(doc.amount)}</div>
+                  <div className="text-xs text-slate-400 tabular-nums">
+                    <div className="text-slate-700">
+                      {formatCurrency(doc.amount)}
+                    </div>
                     <div>{formatDateTime(doc.updatedAt)}</div>
                   </div>
-                  <ExternalLink className="h-4 w-4 text-slate-400" />
+                  <ChevronRight className="h-3.5 w-3.5 text-slate-300 group-hover:text-slate-500" />
                 </div>
               </div>
             ))}

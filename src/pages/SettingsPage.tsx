@@ -133,7 +133,7 @@ export function SettingsPage() {
               className="grid gap-4 sm:grid-cols-2"
             >
               <div>
-                <label className="block text-xs font-medium text-slate-700">
+                <label className="block text-sm font-medium text-slate-700">
                   Office / Organization Name
                 </label>
                 <input
@@ -150,7 +150,7 @@ export function SettingsPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-700">
+                <label className="block text-sm font-medium text-slate-700">
                   Tracking Slip Heading
                 </label>
                 <input
@@ -167,7 +167,7 @@ export function SettingsPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-700">
+                <label className="block text-sm font-medium text-slate-700">
                   Default Windows Printer
                 </label>
                 <select
@@ -190,7 +190,7 @@ export function SettingsPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-700">
+                <label className="block text-sm font-medium text-slate-700">
                   Tracking Slip Movement Rows (A4)
                 </label>
                 <input
@@ -209,7 +209,7 @@ export function SettingsPage() {
               </div>
 
               <div className="sm:col-span-2">
-                <label className="block text-xs font-medium text-slate-700">
+                <label className="block text-sm font-medium text-slate-700">
                   Tracking Slip Footer Note
                 </label>
                 <input
@@ -262,7 +262,7 @@ export function SettingsPage() {
                 </label>
               </div>
 
-              <div className="sm:col-span-2 rounded-md bg-slate-50 px-3.5 py-2.5 text-xs text-slate-600">
+              <div className="sm:col-span-2 rounded-md bg-slate-50 px-3.5 py-2.5 text-sm text-slate-600">
                 <span className="font-semibold">Local Backups Directory:</span>{" "}
                 <span className="font-mono">{backupDir}</span>
               </div>
@@ -271,7 +271,7 @@ export function SettingsPage() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-[#1d4ed8] px-4 py-2 text-sm font-medium text-white hover:bg-[#1e40af] disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#141418] px-4 py-2 text-sm font-medium text-white hover:bg-[#24242c] disabled:opacity-50"
                 >
                   <Save className="h-4 w-4" />
                   {saving ? "Saving..." : "Save Settings"}
@@ -286,7 +286,7 @@ export function SettingsPage() {
       <Card>
         <CardHeader>
           <div className="flex items-center gap-2">
-            <MapPin className="h-4 w-4 text-[#0f2942]" />
+            <MapPin className="h-4 w-4 text-[#141418]" />
             <h3 className="text-sm font-semibold text-slate-900">
               Offices &amp; Document Destinations ({locations.length})
             </h3>
@@ -330,7 +330,7 @@ export function SettingsPage() {
             </select>
             <button
               type="submit"
-              className="inline-flex items-center gap-1 rounded-md bg-[#0f2942] px-3.5 py-2 text-sm font-medium text-white hover:bg-[#173a5c]"
+              className="inline-flex items-center gap-1 rounded-full bg-[#141418] px-3.5 py-2 text-sm font-medium text-white hover:bg-[#24242c]"
             >
               <Plus className="h-4 w-4" />
               Add Office
@@ -346,7 +346,7 @@ export function SettingsPage() {
                 <div className="flex items-center gap-2">
                   <span className="font-medium text-slate-800">{loc.name}</span>
                   {loc.code && (
-                    <span className="font-mono text-xs text-slate-500">
+                    <span className="font-mono text-sm text-slate-500">
                       ({loc.code})
                     </span>
                   )}

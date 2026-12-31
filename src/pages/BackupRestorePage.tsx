@@ -8,7 +8,6 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { Card, CardContent, CardHeader } from "@/components/ui/Card";
-import { Badge } from "@/components/ui/Badge";
 import {
   createManualBackup,
   getBackupsDirectory,
@@ -123,17 +122,22 @@ export function BackupRestorePage() {
           <CardHeader>
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <ShieldCheck className="h-4 w-4 text-[#0f2942]" />
-                <h3 className="text-sm font-semibold text-slate-900">
-                  Live SQLite Integrity
+                <ShieldCheck className="h-4 w-4 text-[#141418]" />
+                <h3 className="text-[15px] font-semibold text-slate-900">
+                  Database Health &amp; Backups
                 </h3>
               </div>
-              <Badge variant={health?.integrityOk ? "in" : "attention"}>
-                {health?.integrityOk ? "PRAGMA OK" : "Check Required"}
-              </Badge>
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600">
+                <span
+                  className={`h-2 w-2 rounded-full ${
+                    health?.integrityOk ? "bg-emerald-500" : "bg-rose-500"
+                  }`}
+                />
+                {health?.integrityOk ? "Integrity Verified" : "Check Required"}
+              </span>
             </div>
           </CardHeader>
-          <CardContent className="space-y-3 text-xs text-slate-600">
+          <CardContent className="space-y-3 text-sm text-slate-600">
             <div>
               <p className="font-semibold text-slate-700">Live Database Path</p>
               <p className="mt-0.5 font-mono break-all">
@@ -164,7 +168,7 @@ export function BackupRestorePage() {
                 type="button"
                 disabled={busy}
                 onClick={() => void handleBackup()}
-                className="inline-flex items-center gap-1.5 rounded-md bg-[#1d4ed8] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1e40af] disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#141418] px-4 py-2 text-sm font-semibold text-white hover:bg-[#24242c] disabled:opacity-50"
               >
                 <DatabaseBackup className="h-4 w-4" />
                 {busy ? "Creating Backup..." : "Create Manual Backup Now"}
@@ -177,14 +181,14 @@ export function BackupRestorePage() {
         <Card>
           <CardHeader>
             <div className="flex items-center gap-2">
-              <HardDriveDownload className="h-4 w-4 text-[#0f2942]" />
+              <HardDriveDownload className="h-4 w-4 text-[#141418]" />
               <h3 className="text-sm font-semibold text-slate-900">
                 Backup to External USB Drive / Folder
               </h3>
             </div>
           </CardHeader>
           <CardContent className="space-y-3">
-            <p className="text-xs text-slate-600">
+            <p className="text-sm text-slate-600">
               Enter a destination directory on an external USB drive (for
               example <code className="font-mono">E:\DocTrail-Backups</code>)
               to save a verified WAL-safe SQLite snapshot.
@@ -194,13 +198,13 @@ export function BackupRestorePage() {
               value={usbDir}
               onChange={(e) => setUsbDir(e.target.value)}
               placeholder="e.g. E:\DocTrail-Backups"
-              className="w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-xs"
+              className="w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-sm"
             />
             <button
               type="button"
               disabled={busy || !usbDir.trim()}
               onClick={() => void handleBackup(usbDir.trim())}
-              className="inline-flex items-center gap-1.5 rounded-md bg-[#0f2942] px-4 py-2 text-xs font-semibold text-white hover:bg-[#173a5c] disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#141418] px-4 py-2 text-sm font-semibold text-white hover:bg-[#24242c] disabled:opacity-50"
             >
               <HardDriveDownload className="h-4 w-4" />
               Export Verified Backup to Folder
@@ -213,18 +217,14 @@ export function BackupRestorePage() {
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-slate-900">
+            <h3 className="text-[15px] font-semibold text-slate-900">
               Backup History ({backups.length})
             </h3>
-            <span className="text-xs text-slate-500">
-              Restoring verifies integrity first and automatically saves a
-              pre-restore safety backup.
-            </span>
           </div>
         </CardHeader>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-600">
+            <thead className="border-b border-slate-200 bg-slate-50 text-sm font-semibold uppercase text-slate-600">
               <tr>
                 <th className="px-4 py-2.5">Backup Filename</th>
                 <th className="px-4 py-2.5">Date Modified</th>
@@ -237,7 +237,7 @@ export function BackupRestorePage() {
                 <tr>
                   <td
                     colSpan={4}
-                    className="px-4 py-8 text-center text-xs text-slate-500"
+                    className="px-4 py-8 text-center text-sm text-slate-500"
                   >
                     No backups found yet. Click{" "}
                     <strong>Create Manual Backup Now</strong> above.
@@ -246,13 +246,13 @@ export function BackupRestorePage() {
               ) : (
                 backups.map((b) => (
                   <tr key={b.fullPath}>
-                    <td className="px-4 py-2.5 font-mono text-xs font-semibold text-[#0f2942]">
+                    <td className="px-4 py-2.5 font-mono text-sm font-semibold text-[#141418]">
                       {b.fileName}
                     </td>
-                    <td className="px-4 py-2.5 text-xs text-slate-600">
+                    <td className="px-4 py-2.5 text-sm text-slate-600">
                       {formatDateTime(b.modifiedAt)}
                     </td>
-                    <td className="px-4 py-2.5 text-right text-xs text-slate-600">
+                    <td className="px-4 py-2.5 text-right text-sm text-slate-600">
                       {Math.max(1, Math.round(b.sizeBytes / 1024))} KB
                     </td>
                     <td className="px-4 py-2.5 text-right">
@@ -260,7 +260,7 @@ export function BackupRestorePage() {
                         type="button"
                         disabled={busy}
                         onClick={() => setRestoreTarget(b.fullPath)}
-                        className="inline-flex items-center gap-1 rounded border border-amber-300 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-900 hover:bg-amber-100"
+                        className="inline-flex items-center gap-1 rounded border border-amber-300 bg-amber-50 px-2.5 py-1 text-sm font-semibold text-amber-900 hover:bg-amber-100"
                       >
                         <RotateCcw className="h-3 w-3" />
                         Restore
@@ -284,7 +284,7 @@ export function BackupRestorePage() {
               </h3>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-xs text-amber-950">
+              <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">
                 <p className="font-semibold">
                   Are you sure you want to restore the database from this backup?
                 </p>
@@ -298,7 +298,7 @@ export function BackupRestorePage() {
                 <button
                   type="button"
                   onClick={() => setRestoreTarget(null)}
-                  className="rounded-md border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-700"
+                  className="rounded-md border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700"
                 >
                   Cancel
                 </button>
@@ -306,7 +306,7 @@ export function BackupRestorePage() {
                   type="button"
                   disabled={busy}
                   onClick={() => void handleConfirmRestore()}
-                  className="rounded-md bg-red-600 px-4 py-2 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-50"
+                  className="rounded-md bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50"
                 >
                   {busy ? "Restoring..." : "Confirm Restore"}
                 </button>

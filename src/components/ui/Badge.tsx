@@ -10,12 +10,12 @@ export type BadgeVariant =
   | "navy";
 
 const variantStyles: Record<BadgeVariant, string> = {
-  neutral: "bg-slate-100 text-slate-700 border-slate-200",
-  in: "bg-emerald-50 text-emerald-700 border-emerald-200",
-  out: "bg-amber-50 text-amber-800 border-amber-200",
-  pending: "bg-blue-50 text-blue-700 border-blue-200",
-  attention: "bg-red-50 text-red-700 border-red-200",
-  navy: "bg-[#0f2942] text-white border-[#0f2942]",
+  neutral: "bg-[#f4f5f8] text-[#6b7080]",
+  in: "bg-[#eefaf4] text-[#22a668]",
+  out: "bg-[#fef7ec] text-[#d98a2b]",
+  pending: "bg-[#f4f5f8] text-[#6b7080]",
+  attention: "bg-[#eff6ff] text-[#1a6df5]",
+  navy: "bg-[#eff6ff] text-[#1a6df5]",
 };
 
 interface BadgeProps {
@@ -32,7 +32,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium",
+        "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium",
         variantStyles[variant],
         className
       )}

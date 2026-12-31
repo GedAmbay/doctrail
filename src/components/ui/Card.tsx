@@ -9,7 +9,7 @@ export function Card({ children, className, ...props }: CardProps) {
   return (
     <div
       className={cn(
-        "rounded-lg border border-slate-200 bg-white shadow-xs",
+        "rounded-2xl border border-[#eceef2] bg-white shadow-[0_1px_4px_rgba(16,24,40,0.03)]",
         className
       )}
       {...props}
@@ -22,7 +22,7 @@ export function Card({ children, className, ...props }: CardProps) {
 export function CardHeader({ children, className, ...props }: CardProps) {
   return (
     <div
-      className={cn("border-b border-slate-100 px-5 py-4", className)}
+      className={cn("border-b border-[#f1f2f6] px-5 py-3.5", className)}
       {...props}
     >
       {children}

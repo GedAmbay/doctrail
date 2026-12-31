@@ -1,22 +1,31 @@
-import { Badge, type BadgeVariant } from "@/components/ui/Badge";
+import { cn } from "@/lib/utils";
 
-const STATUS_MAP: Record<string, { label: string; variant: BadgeVariant }> = {
-  in: { label: "IN / Received", variant: "in" },
-  out: { label: "OUT / Released", variant: "out" },
-  pending: { label: "Pending", variant: "pending" },
-  completed: { label: "Completed", variant: "in" },
-  archived: { label: "Archived", variant: "neutral" },
-  attention: { label: "Attention", variant: "attention" },
-  IN: { label: "IN", variant: "in" },
-  OUT: { label: "OUT", variant: "out" },
-  VOID: { label: "VOID", variant: "attention" },
-  CORRECTION: { label: "CORRECTION", variant: "pending" },
+const STATUS_MAP: Record<string, { label: string; text: string }> = {
+  in: { label: "Received", text: "text-[#28b473]" },
+  out: { label: "Released", text: "text-[#e39a3b]" },
+  pending: { label: "Pending", text: "text-[#8c909c]" },
+  completed: { label: "Completed", text: "text-[#28b473]" },
+  archived: { label: "Archived", text: "text-[#9ca0ac]" },
+  attention: { label: "Attention", text: "text-[#1a6df5]" },
+  IN: { label: "IN", text: "text-[#28b473]" },
+  OUT: { label: "OUT", text: "text-[#e39a3b]" },
+  VOID: { label: "Void", text: "text-[#1a6df5]" },
+  CORRECTION: { label: "Correction", text: "text-[#8b5cf6]" },
 };
 
 export function StatusBadge({ status }: { status: string }) {
   const entry = STATUS_MAP[status] ?? {
-    label: status.toUpperCase(),
-    variant: "neutral" as const,
+    label: status,
+    text: "text-[#6b7080]",
   };
-  return <Badge variant={entry.variant}>{entry.label}</Badge>;
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center text-[13px] font-semibold",
+        entry.text
+      )}
+    >
+      {entry.label}
+    </span>
+  );
 }

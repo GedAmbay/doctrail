@@ -1,97 +1,198 @@
-import type { ComponentType } from "react";
+import { useState, type ComponentType } from "react";
 import {
   Archive,
-  ArrowLeftRight,
   BarChart3,
-  DatabaseBackup,
+  ChevronsLeft,
+  ChevronsRight,
   FileSpreadsheet,
   FileText,
   LayoutDashboard,
-  Printer,
   ScanBarcode,
   Settings,
-  Users,
 } from "lucide-react";
-import { NAV_ITEMS, type NavSectionId } from "@/types/navigation";
+import type { AppStatus, NavSectionId } from "@/types/navigation";
 import { cn } from "@/lib/utils";
 
-const NAV_ICONS: Record<NavSectionId, ComponentType<{ className?: string }>> = {
-  dashboard: LayoutDashboard,
-  documents: FileText,
-  "scan-barcode": ScanBarcode,
-  "tracking-slip-printing": Printer,
-  "movement-history": ArrowLeftRight,
-  "pr-control-sources": FileSpreadsheet,
-  archives: Archive,
-  reports: BarChart3,
-  "user-management": Users,
-  settings: Settings,
-  "backup-restore": DatabaseBackup,
-};
+interface SidebarLink {
+  id: NavSectionId;
+  label: string;
+  icon: ComponentType<{ className?: string }>;
+}
+
+const PRIMARY_LINKS: SidebarLink[] = [
+  { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { id: "documents", label: "Documents", icon: FileText },
+  { id: "scan-barcode", label: "Scan Barcode", icon: ScanBarcode },
+];
+
+const SECONDARY_LINKS: SidebarLink[] = [
+  { id: "pr-control-sources", label: "Google Sheets", icon: FileSpreadsheet },
+  { id: "archives", label: "Archives", icon: Archive },
+  { id: "reports", label: "Reports", icon: BarChart3 },
+];
 
 interface SidebarProps {
   activeSection: NavSectionId;
   onSelectSection: (section: NavSectionId) => void;
+  isOnline: boolean;
+  appStatus: AppStatus | null;
 }
 
-export function Sidebar({ activeSection, onSelectSection }: SidebarProps) {
+export function Sidebar({
+  activeSection,
+  onSelectSection,
+  isOnline,
+}: SidebarProps) {
+  const [collapsed, setCollapsed] = useState(false);
+
+  const isDocumentsActive =
+    activeSection === "documents" ||
+    activeSection === "movement-history" ||
+    activeSection === "tracking-slip-printing";
+
+  const isSettingsActive =
+    activeSection === "settings" ||
+    activeSection === "user-management" ||
+    activeSection === "backup-restore";
+
+  const renderLink = (item: SidebarLink) => {
+    const Icon = item.icon;
+    const isActive =
+      item.id === "documents" ? isDocumentsActive : activeSection === item.id;
+
+    return (
+      <li key={item.id}>
+        <button
+          type="button"
+          title={collapsed ? item.label : undefined}
+          onClick={() => onSelectSection(item.id)}
+          className={cn(
+            "group relative flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-left text-[14px] transition-all duration-150",
+            collapsed && "justify-center px-0",
+            isActive
+              ? "bg-[#24242c] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]"
+              : "text-[#8e909e] hover:bg-[#1c1c23] hover:text-white"
+          )}
+        >
+          {isActive && !collapsed ? (
+            <span className="flex h-4 w-4 shrink-0 items-center justify-center">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#1a6df5] shadow-[0_0_8px_rgba(26,109,245,0.9)]" />
+            </span>
+          ) : (
+            <Icon
+              className={cn(
+                "h-4 w-4 shrink-0 transition-colors",
+                isActive
+                  ? "text-[#3b82f6]"
+                  : "text-[#636574] group-hover:text-[#b4b6c4]"
+              )}
+            />
+          )}
+          {!collapsed && <span className="truncate">{item.label}</span>}
+        </button>
+      </li>
+    );
+  };
+
   return (
-    <aside className="flex h-screen w-64 shrink-0 flex-col bg-[#0f2942] text-slate-100 select-none">
-      {/* Brand header */}
-      <div className="flex h-16 items-center gap-3 border-b border-white/10 px-5">
-        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-600 font-bold text-white shadow-xs">
-          DT
-        </div>
-        <div className="min-w-0">
-          <p className="truncate text-sm font-bold tracking-wider text-white">
-            DOCTRAIL
-          </p>
-          <p className="truncate text-[11px] text-slate-300">
-            BAC Document Tracking
-          </p>
-        </div>
+    <aside
+      className={cn(
+        "flex h-full shrink-0 flex-col rounded-2xl bg-[#141418] text-white transition-all duration-200 select-none shadow-[0_8px_30px_rgba(0,0,0,0.12)]",
+        collapsed ? "w-[72px]" : "w-[232px]"
+      )}
+    >
+      {/* Brand mark */}
+      <div
+        className={cn(
+          "flex h-16 shrink-0 items-center gap-3 px-5",
+          collapsed && "justify-center px-0"
+        )}
+      >
+        <img
+          src="/doctrail-icon.png"
+          alt="DocTrail"
+          className="h-8 w-8 shrink-0 rounded-lg object-contain shadow-sm"
+        />
+        {!collapsed && (
+          <span className="text-[18px] font-bold tracking-tight text-white">
+            DocTrail
+          </span>
+        )}
       </div>
 
-      {/* 11-item ordered navigation */}
+      {/* Primary + Secondary navigation */}
       <nav
-        aria-label="Primary Navigation"
-        className="flex-1 overflow-y-auto px-3 py-4"
+        aria-label="Main Navigation"
+        className="sidebar-scroll flex-1 overflow-y-auto px-3 py-1"
       >
-        <ul className="space-y-1">
-          {NAV_ITEMS.map((item) => {
-            const Icon = NAV_ICONS[item.id];
-            const isActive = activeSection === item.id;
+        <ul className="space-y-1">{PRIMARY_LINKS.map(renderLink)}</ul>
 
-            return (
-              <li key={item.id}>
-                <button
-                  type="button"
-                  onClick={() => onSelectSection(item.id)}
-                  className={cn(
-                    "flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-left text-sm font-medium transition-colors",
-                    isActive
-                      ? "bg-[#1e4b75] text-white shadow-xs"
-                      : "text-slate-200 hover:bg-[#173a5c] hover:text-white"
-                  )}
-                >
-                  <Icon
-                    className={cn(
-                      "h-4 w-4 shrink-0",
-                      isActive ? "text-blue-300" : "text-slate-400"
-                    )}
-                  />
-                  <span className="truncate">{item.label}</span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+        <div className="my-3.5 mx-2 border-t border-[#23232c]" />
+
+        <ul className="space-y-1">{SECONDARY_LINKS.map(renderLink)}</ul>
       </nav>
 
-      {/* Footer note */}
-      <div className="border-t border-white/10 px-4 py-3 text-[11px] text-slate-400">
-        <p className="font-medium text-slate-300">Standalone Desktop Mode</p>
-        <p className="mt-0.5">Local SQLite · Offline-first tracking</p>
+      {/* Bottom Settings + Collapse + quiet connection dot */}
+      <div className="border-t border-[#23232c] px-3 py-3 space-y-1">
+        <button
+          type="button"
+          title={collapsed ? "Settings" : undefined}
+          onClick={() => onSelectSection("settings")}
+          className={cn(
+            "group relative flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-left text-[14px] transition-all duration-150",
+            collapsed && "justify-center px-0",
+            isSettingsActive
+              ? "bg-[#24242c] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]"
+              : "text-[#8e909e] hover:bg-[#1c1c23] hover:text-white"
+          )}
+        >
+          {isSettingsActive && !collapsed ? (
+            <span className="flex h-4 w-4 shrink-0 items-center justify-center">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#1a6df5] shadow-[0_0_8px_rgba(26,109,245,0.9)]" />
+            </span>
+          ) : (
+            <Settings
+              className={cn(
+                "h-4 w-4 shrink-0 transition-colors",
+                isSettingsActive
+                  ? "text-[#3b82f6]"
+                  : "text-[#636574] group-hover:text-[#b4b6c4]"
+              )}
+            />
+          )}
+          {!collapsed && <span>Settings</span>}
+        </button>
+
+        <div
+          className={cn(
+            "flex items-center justify-between px-3.5 pt-1.5",
+            collapsed && "justify-center px-0"
+          )}
+        >
+          {!collapsed && (
+            <span className="inline-flex items-center gap-2 text-xs text-[#8e909e]">
+              <span
+                className={cn(
+                  "h-1.5 w-1.5 rounded-full",
+                  isOnline ? "bg-emerald-400" : "bg-amber-400"
+                )}
+              />
+              {isOnline ? "Online" : "Offline"}
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={() => setCollapsed((prev) => !prev)}
+            title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            className="rounded-lg p-1.5 text-[#636574] transition-colors hover:bg-[#1c1c23] hover:text-white"
+          >
+            {collapsed ? (
+              <ChevronsRight className="h-4 w-4" />
+            ) : (
+              <ChevronsLeft className="h-4 w-4" />
+            )}
+          </button>
+        </div>
       </div>
     </aside>
   );

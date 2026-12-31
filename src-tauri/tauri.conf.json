@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "DocTrail — Procurement Document Tracking System",
+        "title": "DocTrail — Document Tracking System",
         "width": 1360,
         "height": 840,
         "minWidth": 1080,

@@ -1,12 +1,26 @@
 import { useCallback, useEffect, useState } from "react";
 import {
-  ArrowUpDown,
-  Download,
-  FilePlus2,
-  Search,
-  X,
   AlertTriangle,
+  ArrowRight,
+  ArrowUpDown,
+  Building2,
+  Calendar,
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronUp,
+  Download,
   ExternalLink,
+  FileSpreadsheet,
+  Info,
+  MapPin,
+  MessageSquare,
+  Plus,
+  Search,
+  Tag,
+  User,
+  X,
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/Card";
 import { StatusBadge } from "@/components/ui/StatusBadge";
@@ -22,6 +36,7 @@ import type {
   ListDocumentsQuery,
   PagedDocuments,
 } from "@/types/documents";
+import { cn } from "@/lib/utils";
 
 interface DocumentsPageProps {
   onOpenDocument: (documentId: string) => void;
@@ -42,6 +57,15 @@ const MONTHS = [
   "December",
 ];
 
+const STATUS_LABELS: Record<string, string> = {
+  "": "Active Registry",
+  pending: "Pending Review",
+  in: "Received in BAC",
+  out: "Released / Out",
+  completed: "Completed",
+  attention: "Needs Attention",
+};
+
 export function DocumentsPage({ onOpenDocument }: DocumentsPageProps) {
   const [search, setSearch] = useState("");
   const [controlYear, setControlYear] = useState("");
@@ -60,6 +84,12 @@ export function DocumentsPage({ onOpenDocument }: DocumentsPageProps) {
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Right inspector state (matches reference design)
+  const [selectedDocId, setSelectedDocId] = useState<string | null>(null);
+  const [inspectorOpen, setInspectorOpen] = useState(true);
+  const [detailsExpanded, setDetailsExpanded] = useState(true);
+  const [notesExpanded, setNotesExpanded] = useState(true);
 
   // Manual registration modal state
   const [showRegister, setShowRegister] = useState(false);
@@ -89,6 +119,10 @@ export function DocumentsPage({ onOpenDocument }: DocumentsPageProps) {
         pageSize: 20,
       });
       setData(result);
+      setSelectedDocId((prev) => {
+        if (prev && result.items.some((item) => item.id === prev)) return prev;
+        return result.items[0]?.id ?? null;
+      });
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -99,6 +133,9 @@ export function DocumentsPage({ onOpenDocument }: DocumentsPageProps) {
   useEffect(() => {
     void loadDocuments();
   }, [loadDocuments]);
+
+  const selectedDoc =
+    data.items.find((d) => d.id === selectedDocId) ?? data.items[0] ?? null;
 
   const handleSort = (col: NonNullable<ListDocumentsQuery["sortBy"]>) => {
     if (sortBy === col) {
@@ -165,271 +202,507 @@ export function DocumentsPage({ onOpenDocument }: DocumentsPageProps) {
   const totalPages = Math.max(1, Math.ceil(data.total / data.pageSize));
 
   return (
-    <div className="space-y-4">
-      {/* Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-1 flex-wrap items-center gap-2">
-          <div className="relative min-w-[260px] flex-1 max-w-md">
-            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
+    <div className="flex items-start gap-5">
+      {/* Main Table Column */}
+      <div className="min-w-0 flex-1 space-y-4">
+        {/* Compact Filter & Action Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-1 flex-wrap items-center gap-2.5">
+            <div className="relative min-w-[260px] flex-1 max-w-md">
+              <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#9ca0ac]" />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                }}
+                placeholder="Search PR no., office, title, holder..."
+                className="h-10 w-full rounded-xl border border-[#e6e8ee] bg-white pr-3.5 pl-10 text-sm text-[#141418] placeholder:text-[#9ca0ac]"
+              />
+            </div>
+
             <input
-              type="text"
-              value={search}
+              type="number"
+              min={2020}
+              max={2099}
+              value={controlYear}
               onChange={(e) => {
-                setSearch(e.target.value);
+                setControlYear(e.target.value);
                 setPage(1);
               }}
-              placeholder="Search PR no., office, particulars, holder, or location..."
-              className="w-full rounded-md border border-slate-300 bg-white py-2 pr-3 pl-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none"
+              placeholder="Year"
+              className="h-10 w-24 rounded-xl border border-[#e6e8ee] bg-white px-3 text-sm text-[#141418] placeholder:text-[#9ca0ac]"
             />
+
+            <select
+              value={controlMonth}
+              onChange={(e) => {
+                setControlMonth(e.target.value);
+                setPage(1);
+              }}
+              className="h-10 rounded-xl border border-[#e6e8ee] bg-white px-3.5 text-sm text-[#525560]"
+            >
+              <option value="">All Months</option>
+              {MONTHS.map((m, idx) => (
+                <option key={m} value={idx + 1}>
+                  {m}
+                </option>
+              ))}
+            </select>
+
+            <select
+              value={status}
+              onChange={(e) => {
+                setStatus(e.target.value);
+                setPage(1);
+              }}
+              className="h-10 rounded-xl border border-[#e6e8ee] bg-white px-3.5 text-sm text-[#525560]"
+            >
+              <option value="">All Statuses</option>
+              <option value="pending">Pending</option>
+              <option value="in">Received</option>
+              <option value="out">Released</option>
+              <option value="completed">Completed</option>
+              <option value="attention">Attention</option>
+            </select>
           </div>
 
-          <input
-            type="number"
-            min={2020}
-            max={2099}
-            value={controlYear}
-            onChange={(e) => {
-              setControlYear(e.target.value);
-              setPage(1);
-            }}
-            placeholder="Year"
-            className="w-24 rounded-md border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none"
-          />
-
-          <select
-            value={controlMonth}
-            onChange={(e) => {
-              setControlMonth(e.target.value);
-              setPage(1);
-            }}
-            className="rounded-md border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none"
-          >
-            <option value="">All Months</option>
-            {MONTHS.map((m, idx) => (
-              <option key={m} value={idx + 1}>
-                {m}
-              </option>
-            ))}
-          </select>
-
-          <select
-            value={status}
-            onChange={(e) => {
-              setStatus(e.target.value);
-              setPage(1);
-            }}
-            className="rounded-md border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none"
-          >
-            <option value="">All Statuses</option>
-            <option value="pending">Pending</option>
-            <option value="in">IN / Received</option>
-            <option value="out">OUT / Released</option>
-            <option value="completed">Completed</option>
-            <option value="attention">Attention</option>
-          </select>
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              disabled={data.items.length === 0}
+              onClick={() => exportDocumentsToCsv(data.items)}
+              className="inline-flex h-10 items-center gap-2 rounded-full border border-[#e6e8ee] bg-white px-4 text-sm font-medium text-[#525560] transition hover:bg-[#f7f8fa] disabled:opacity-40"
+            >
+              <Download className="h-4 w-4 text-[#8c909c]" />
+              Export
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                resetForm();
+                setShowRegister(true);
+              }}
+              className="inline-flex h-10 items-center gap-2 rounded-full bg-[#141418] px-5 text-sm font-medium text-white transition hover:bg-[#24242c]"
+            >
+              <Plus className="h-4 w-4 text-[#1a6df5]" />
+              Register PR
+            </button>
+          </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            disabled={data.items.length === 0}
-            onClick={() => exportDocumentsToCsv(data.items)}
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 shadow-xs transition hover:bg-slate-50 disabled:opacity-50"
-          >
-            <Download className="h-4 w-4" />
-            Export CSV
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              resetForm();
-              setShowRegister(true);
-            }}
-            className="inline-flex items-center gap-1.5 rounded-md bg-[#1d4ed8] px-3.5 py-2 text-sm font-medium text-white shadow-xs transition hover:bg-[#1e40af]"
-          >
-            <FilePlus2 className="h-4 w-4" />
-            Register PR
-          </button>
-        </div>
-      </div>
+        {error && (
+          <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs text-[#1a6df5]">
+            {error}
+          </div>
+        )}
 
-      {error && (
-        <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-          {error}
+        {/* Sub-bar matching "24 files" / "In Discussion" in reference */}
+        <div className="flex items-center justify-between px-1 text-sm">
+          <span className="font-medium text-[#757a88] tabular-nums">
+            {data.total} {data.total === 1 ? "document" : "documents"}
+          </span>
+          <span className="font-medium text-[#1a6df5]">
+            {STATUS_LABELS[status] ?? status}
+          </span>
         </div>
-      )}
 
-      {/* Registry Table */}
-      <Card>
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-600">
-              <tr>
-                <th className="px-4 py-3">
-                  <button
-                    type="button"
-                    onClick={() => handleSort("prNumber")}
-                    className="inline-flex items-center gap-1 hover:text-slate-900"
-                  >
-                    PR No.
-                    <ArrowUpDown className="h-3.5 w-3.5" />
-                  </button>
-                </th>
-                <th className="px-4 py-3">
-                  <button
-                    type="button"
-                    onClick={() => handleSort("requestingOffice")}
-                    className="inline-flex items-center gap-1 hover:text-slate-900"
-                  >
-                    Requesting Office
-                    <ArrowUpDown className="h-3.5 w-3.5" />
-                  </button>
-                </th>
-                <th className="px-4 py-3">Particulars / Purpose</th>
-                <th className="px-4 py-3 text-right">
-                  <button
-                    type="button"
-                    onClick={() => handleSort("amount")}
-                    className="inline-flex items-center gap-1 hover:text-slate-900"
-                  >
-                    Amount
-                    <ArrowUpDown className="h-3.5 w-3.5" />
-                  </button>
-                </th>
-                <th className="px-4 py-3">Current Location</th>
-                <th className="px-4 py-3">Current Holder</th>
-                <th className="px-4 py-3">
-                  <button
-                    type="button"
-                    onClick={() => handleSort("status")}
-                    className="inline-flex items-center gap-1 hover:text-slate-900"
-                  >
-                    Status
-                    <ArrowUpDown className="h-3.5 w-3.5" />
-                  </button>
-                </th>
-                <th className="px-4 py-3">
-                  <button
-                    type="button"
-                    onClick={() => handleSort("updatedAt")}
-                    className="inline-flex items-center gap-1 hover:text-slate-900"
-                  >
-                    Last Updated
-                    <ArrowUpDown className="h-3.5 w-3.5" />
-                  </button>
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {loading ? (
-                <tr>
-                  <td
-                    colSpan={8}
-                    className="px-4 py-10 text-center text-sm text-slate-500"
-                  >
-                    Loading documents...
-                  </td>
+        {/* Reference-styled White Table Card */}
+        <Card className="overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead>
+                <tr className="bg-[#f7f8fa] text-[13px] font-medium text-[#757a88]">
+                  <th className="py-3.5 pl-5 pr-3">
+                    <button
+                      type="button"
+                      onClick={() => handleSort("prNumber")}
+                      className="inline-flex items-center gap-2 hover:text-[#141418]"
+                    >
+                      <span className="flex h-4 w-4 items-center justify-center rounded-full border border-[#d8dbe3] bg-white text-[#8c909c]">
+                        <Check className="h-2.5 w-2.5" />
+                      </span>
+                      Title
+                      <ArrowUpDown className="h-3 w-3 opacity-60" />
+                    </button>
+                  </th>
+                  <th className="px-3 py-3.5">
+                    <button
+                      type="button"
+                      onClick={() => handleSort("status")}
+                      className="inline-flex items-center gap-1 hover:text-[#141418]"
+                    >
+                      Status
+                      <ArrowUpDown className="h-3 w-3 opacity-60" />
+                    </button>
+                  </th>
+                  <th className="px-3 py-3.5 text-right">
+                    <button
+                      type="button"
+                      onClick={() => handleSort("amount")}
+                      className="inline-flex items-center gap-1 hover:text-[#141418]"
+                    >
+                      Amount
+                      <ArrowUpDown className="h-3 w-3 opacity-60" />
+                    </button>
+                  </th>
+                  <th className="px-3 py-3.5">Location</th>
+                  <th className="py-3.5 pl-3 pr-5 text-right">
+                    <button
+                      type="button"
+                      onClick={() => handleSort("updatedAt")}
+                      className="inline-flex items-center gap-1 hover:text-[#141418]"
+                    >
+                      Last Update
+                      <ArrowUpDown className="h-3 w-3 opacity-60" />
+                    </button>
+                  </th>
                 </tr>
-              ) : data.items.length === 0 ? (
-                <tr>
-                  <td
-                    colSpan={8}
-                    className="px-4 py-12 text-center text-sm text-slate-500"
-                  >
-                    No documents found. Click <strong>Register PR</strong> to
-                    register an official Purchase Request (e.g.{" "}
-                    <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs">
-                      26-01-001
-                    </code>
-                    ) or sync from Google Sheets in Step 5.
-                  </td>
-                </tr>
-              ) : (
-                data.items.map((doc) => (
-                  <tr
-                    key={doc.id}
-                    onClick={() => onOpenDocument(doc.id)}
-                    className="cursor-pointer transition-colors hover:bg-blue-50/50"
-                  >
-                    <td className="px-4 py-3 font-mono font-semibold text-[#0f2942]">
-                      {doc.prNumber}
-                    </td>
-                    <td className="px-4 py-3 text-slate-800">
-                      {doc.requestingOffice}
-                    </td>
-                    <td className="max-w-xs truncate px-4 py-3 text-slate-600">
-                      {doc.particulars}
-                    </td>
-                    <td className="px-4 py-3 text-right font-medium text-slate-800">
-                      {formatCurrency(doc.amount)}
-                    </td>
-                    <td className="px-4 py-3 text-slate-700">
-                      {doc.currentLocationName}
-                    </td>
-                    <td className="px-4 py-3 text-slate-700">
-                      {doc.currentHolderName}
-                    </td>
-                    <td className="px-4 py-3">
-                      <StatusBadge status={doc.status} />
-                    </td>
-                    <td className="px-4 py-3 text-xs text-slate-500 whitespace-nowrap">
-                      {formatDateTime(doc.updatedAt)}
+              </thead>
+              <tbody className="divide-y divide-[#f2f3f7]">
+                {loading ? (
+                  <tr>
+                    <td
+                      colSpan={5}
+                      className="px-5 py-12 text-center text-xs text-[#9ca0ac]"
+                    >
+                      Loading documents...
                     </td>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-
-        {/* Pagination */}
-        <div className="flex items-center justify-between border-t border-slate-100 px-4 py-3 text-xs text-slate-600">
-          <span>
-            Showing <strong>{data.items.length}</strong> of{" "}
-            <strong>{data.total}</strong> documents
-          </span>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              disabled={page <= 1}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className="rounded border border-slate-300 bg-white px-2.5 py-1 font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40"
-            >
-              Previous
-            </button>
-            <span>
-              Page {page} of {totalPages}
-            </span>
-            <button
-              type="button"
-              disabled={page >= totalPages}
-              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              className="rounded border border-slate-300 bg-white px-2.5 py-1 font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40"
-            >
-              Next
-            </button>
+                ) : data.items.length === 0 ? (
+                  <tr>
+                    <td
+                      colSpan={5}
+                      className="px-5 py-14 text-center text-xs text-[#8c909c]"
+                    >
+                      No documents found. Sync from{" "}
+                      <span className="font-medium text-[#141418]">
+                        Google Sheets
+                      </span>{" "}
+                      or click{" "}
+                      <span className="font-medium text-[#141418]">
+                        Register PR
+                      </span>{" "}
+                      to add one manually.
+                    </td>
+                  </tr>
+                ) : (
+                  data.items.map((doc) => {
+                    const isSelected = selectedDoc?.id === doc.id;
+                    return (
+                      <tr
+                        key={doc.id}
+                        onClick={() => {
+                          setSelectedDocId(doc.id);
+                          if (!inspectorOpen) setInspectorOpen(true);
+                        }}
+                        onDoubleClick={() => onOpenDocument(doc.id)}
+                        className={cn(
+                          "group cursor-pointer transition-colors",
+                          isSelected
+                            ? "bg-[#faf8fa]"
+                            : "hover:bg-[#f9fafb]"
+                        )}
+                      >
+                        <td className="py-3.5 pl-5 pr-3">
+                          <div className="flex items-start gap-3">
+                            <span
+                              className={cn(
+                                "mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-colors",
+                                isSelected
+                                  ? "border-[#1a6df5] bg-[#eff6ff] text-[#1a6df5]"
+                                  : "border-[#e2e4ec] bg-white text-[#9ca0ac] group-hover:border-[#cfd3df]"
+                              )}
+                            >
+                              <Check className="h-3 w-3" />
+                            </span>
+                            <div className="min-w-0">
+                              <p className="max-w-[460px] truncate text-[14px] font-medium text-[#141418] 2xl:max-w-[640px]">
+                                {doc.particulars || doc.requestingOffice || "Untitled PR"}
+                              </p>
+                              <p className="mt-0.5 font-mono text-xs text-[#8c909c] tabular-nums">
+                                {doc.prNumber}
+                                {doc.requestingOffice
+                                  ? ` Â· ${doc.requestingOffice}`
+                                  : ""}
+                              </p>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="px-3 py-4 whitespace-nowrap">
+                          <StatusBadge status={doc.status} />
+                        </td>
+                        <td className="px-3 py-4 text-right text-sm font-medium text-[#525560] tabular-nums whitespace-nowrap">
+                          {formatCurrency(doc.amount)}
+                        </td>
+                        <td className="px-3 py-4 text-sm text-[#757a88] whitespace-nowrap">
+                          {doc.currentLocationName || "â€”"}
+                        </td>
+                        <td className="py-4 pl-3 pr-5 text-right text-[13px] text-[#141418] tabular-nums whitespace-nowrap">
+                          {formatDateTime(doc.updatedAt)}
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
           </div>
-        </div>
-      </Card>
+
+          {/* Clean Pagination Footer */}
+          <div className="flex items-center justify-between border-t border-[#f2f3f7] px-5 py-3.5 text-sm text-[#757a88]">
+            <span className="tabular-nums">
+              Showing {data.items.length} of {data.total}
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={page <= 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                className="h-8 rounded-lg border border-[#e6e8ee] bg-white px-3.5 text-sm font-medium text-[#525560] hover:bg-[#f7f8fa] disabled:opacity-40"
+              >
+                Previous
+              </button>
+              <span className="px-1.5 text-xs tabular-nums">
+                {page} / {totalPages}
+              </span>
+              <button
+                type="button"
+                disabled={page >= totalPages}
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                className="h-8 rounded-lg border border-[#e6e8ee] bg-white px-3.5 text-sm font-medium text-[#525560] hover:bg-[#f7f8fa] disabled:opacity-40"
+              >
+                Next
+              </button>
+            </div>
+          </div>
+        </Card>
+      </div>
+
+      {/* Right Contextual Inspector Panel (matching reference design) */}
+      <div className="relative hidden shrink-0 lg:block">
+        {/* Floating dark circular toggle button perched on left edge */}
+        <button
+          type="button"
+          onClick={() => setInspectorOpen((prev) => !prev)}
+          title={inspectorOpen ? "Collapse inspector" : "Expand inspector"}
+          className={cn(
+            "absolute top-12 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-[#141418] text-white shadow-md transition-all hover:bg-[#24242c]",
+            inspectorOpen ? "-left-4" : "right-0"
+          )}
+        >
+          {inspectorOpen ? (
+            <ChevronRight className="h-4 w-4" />
+          ) : (
+            <ChevronLeft className="h-4 w-4" />
+          )}
+        </button>
+
+        {inspectorOpen ? (
+          <Card className="w-[340px] overflow-hidden xl:w-[380px]">
+            {/* Top Status + Pill Action Button */}
+            <div className="flex items-center justify-between border-b border-[#f1f2f6] px-5 py-4">
+              <div>
+                <p className="text-[15px] font-semibold text-[#141418]">
+                  Status
+                </p>
+                {selectedDoc && (
+                  <div className="mt-0.5">
+                    <StatusBadge status={selectedDoc.status} />
+                  </div>
+                )}
+              </div>
+
+              {selectedDoc && (
+                <button
+                  type="button"
+                  onClick={() => onOpenDocument(selectedDoc.id)}
+                  className="inline-flex items-center gap-2 rounded-full border border-[#e6e8ee] bg-white py-1.5 pl-1.5 pr-4 text-sm font-medium text-[#1a6df5] shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition hover:border-[#bfdbfe] hover:bg-[#eff6ff]"
+                >
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#1a6df5] text-white">
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </span>
+                  Open
+                </button>
+              )}
+            </div>
+
+            {!selectedDoc ? (
+              <div className="px-5 py-12 text-center text-sm text-[#8c909c]">
+                Select a document row to inspect details.
+              </div>
+            ) : (
+              <div>
+                {/* Collapsible Details Section */}
+                <button
+                  type="button"
+                  onClick={() => setDetailsExpanded((v) => !v)}
+                  className="flex w-full items-center justify-between bg-[#fafbfc] px-5 py-3.5 text-left text-[14px] font-semibold text-[#141418]"
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <Info className="h-4 w-4 text-[#141418]" />
+                    Details
+                  </span>
+                  {detailsExpanded ? (
+                    <ChevronUp className="h-4 w-4 text-[#525560]" />
+                  ) : (
+                    <ChevronDown className="h-4 w-4 text-[#525560]" />
+                  )}
+                </button>
+
+                {detailsExpanded && (
+                  <div className="space-y-4 border-b border-[#f1f2f6] px-5 py-4 text-sm">
+                    {/* PR & Requesting Office */}
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-start gap-2.5">
+                        <Building2 className="mt-0.5 h-4 w-4 shrink-0 text-[#9ca0ac]" />
+                        <div>
+                          <p className="text-xs text-[#8c909c]">
+                            Requesting Office
+                          </p>
+                          <p className="mt-0.5 font-medium text-[#141418]">
+                            {selectedDoc.requestingOffice || "â€”"}
+                          </p>
+                          <p className="mt-0.5 font-mono text-xs text-[#8c909c]">
+                            PR {selectedDoc.prNumber}
+                          </p>
+                        </div>
+                      </div>
+                      <span className="shrink-0 text-xs text-[#8c909c] tabular-nums">
+                        {selectedDoc.controlYear}-
+                        {String(selectedDoc.controlMonth).padStart(2, "0")}
+                      </span>
+                    </div>
+
+                    {/* Current Location */}
+                    <div className="flex items-start gap-2.5 border-t border-[#f4f5f8] pt-3.5">
+                      <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#9ca0ac]" />
+                      <div>
+                        <p className="text-xs text-[#8c909c]">
+                          Current Location
+                        </p>
+                        <p className="mt-0.5 font-medium text-[#141418]">
+                          {selectedDoc.currentLocationName || "â€”"}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Current Holder */}
+                    <div className="flex items-start gap-2.5 border-t border-[#f4f5f8] pt-3.5">
+                      <User className="mt-0.5 h-4 w-4 shrink-0 text-[#9ca0ac]" />
+                      <div>
+                        <p className="text-xs text-[#8c909c]">
+                          Current Holder
+                        </p>
+                        <p className="mt-0.5 font-medium text-[#141418]">
+                          {selectedDoc.currentHolderName || "â€”"}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* 2-col row: Amount + Barcode */}
+                    <div className="grid grid-cols-2 gap-3 border-t border-[#f4f5f8] pt-3.5">
+                      <div className="flex items-start gap-2">
+                        <Calendar className="mt-0.5 h-4 w-4 shrink-0 text-[#9ca0ac]" />
+                        <div>
+                          <p className="text-xs text-[#8c909c]">
+                            ABC Amount
+                          </p>
+                          <p className="mt-0.5 font-medium text-[#141418] tabular-nums">
+                            {formatCurrency(selectedDoc.amount)}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex items-start gap-2">
+                        <Tag className="mt-0.5 h-4 w-4 shrink-0 text-[#9ca0ac]" />
+                        <div className="min-w-0">
+                          <p className="text-xs text-[#8c909c]">Barcode</p>
+                          <span className="mt-0.5 inline-block truncate rounded-md bg-[#f2f3f7] px-2 py-0.5 font-mono text-xs font-medium text-[#525560]">
+                            {selectedDoc.barcodeValue}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Source */}
+                    <div className="flex items-start gap-2.5 border-t border-[#f4f5f8] pt-3.5">
+                      <FileSpreadsheet className="mt-0.5 h-4 w-4 shrink-0 text-[#9ca0ac]" />
+                      <div>
+                        <p className="text-xs text-[#8c909c]">Source</p>
+                        <p className="mt-0.5 font-medium text-[#141418]">
+                          {selectedDoc.sourceSheetId
+                            ? `Google Sheets Â· ${selectedDoc.sourceTabName ?? "Synced"}`
+                            : "Manual Registration"}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Collapsible Particulars / Notes Section (matching Comments section) */}
+                <button
+                  type="button"
+                  onClick={() => setNotesExpanded((v) => !v)}
+                  className="flex w-full items-center justify-between bg-[#fafbfc] px-5 py-3.5 text-left text-[14px] font-semibold text-[#141418]"
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <MessageSquare className="h-4 w-4 text-[#141418]" />
+                    Particulars
+                  </span>
+                  {notesExpanded ? (
+                    <ChevronUp className="h-4 w-4 text-[#525560]" />
+                  ) : (
+                    <ChevronDown className="h-4 w-4 text-[#525560]" />
+                  )}
+                </button>
+
+                {notesExpanded && (
+                  <div className="px-5 py-5 text-sm">
+                    {selectedDoc.particulars ? (
+                      <p className="leading-relaxed text-[#525560]">
+                        {selectedDoc.particulars}
+                      </p>
+                    ) : (
+                      <p className="py-4 text-center font-medium text-[#141418]">
+                        No particulars recorded
+                      </p>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => onOpenDocument(selectedDoc.id)}
+                      className="mt-4 w-full rounded-xl bg-[#f5f6f8] py-2.5 text-center text-sm font-semibold text-[#141418] transition hover:bg-[#eceef2]"
+                    >
+                      View Full Trail &amp; Movements
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+          </Card>
+        ) : (
+          <div className="w-8" />
+        )}
+      </div>
 
       {/* Register PR Modal */}
       {showRegister && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-          <Card className="w-full max-w-lg shadow-xl">
-            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#141418]/45 p-4 backdrop-blur-[2px]">
+          <Card className="w-full max-w-xl shadow-xl">
+            <div className="flex items-center justify-between border-b border-[#f1f2f6] px-5 py-4">
               <div>
-                <h3 className="text-base font-semibold text-slate-900">
-                  Register Controlled Purchase Request
+                <h3 className="text-base font-semibold text-[#141418]">
+                  Register Purchase Request
                 </h3>
-                <p className="text-xs text-slate-500">
-                  Enter the official PR number from the PR Control spreadsheet
-                  (format: YY-MM-001).
+                <p className="text-xs text-[#8c909c]">
+                  Official PR Control format: YY-MM-001
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setShowRegister(false)}
-                className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                className="rounded-lg p-1 text-[#9ca0ac] hover:bg-[#f5f6f8] hover:text-[#141418]"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -438,7 +711,7 @@ export function DocumentsPage({ onOpenDocument }: DocumentsPageProps) {
             <CardContent className="p-5">
               <form onSubmit={handleRegisterSubmit} className="space-y-4">
                 {formError && (
-                  <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+                  <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
                     <div className="flex items-start gap-2">
                       <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
                       <div className="flex-1">
@@ -450,10 +723,10 @@ export function DocumentsPage({ onOpenDocument }: DocumentsPageProps) {
                               setShowRegister(false);
                               onOpenDocument(duplicateDoc.id);
                             }}
-                            className="mt-2 inline-flex items-center gap-1 font-semibold text-blue-700 underline hover:text-blue-900"
+                            className="mt-1.5 inline-flex items-center gap-1 font-semibold text-[#1a6df5] underline"
                           >
                             Open Existing PR {duplicateDoc.prNumber}
-                            <ExternalLink className="h-3.5 w-3.5" />
+                            <ExternalLink className="h-3 w-3" />
                           </button>
                         )}
                       </div>
@@ -461,9 +734,9 @@ export function DocumentsPage({ onOpenDocument }: DocumentsPageProps) {
                   </div>
                 )}
 
-                <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid gap-3.5 sm:grid-cols-2">
                   <div>
-                    <label className="block text-xs font-medium text-slate-700">
+                    <label className="block text-xs font-medium text-[#525560]">
                       Official PR Number *
                     </label>
                     <input
@@ -471,14 +744,14 @@ export function DocumentsPage({ onOpenDocument }: DocumentsPageProps) {
                       required
                       value={prNumber}
                       onChange={(e) => setPrNumber(e.target.value)}
-                      placeholder="e.g. 26-01-001"
-                      className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-sm focus:border-blue-600 focus:outline-none"
+                      placeholder="27-01-001"
+                      className="mt-1 h-9 w-full rounded-xl border border-[#e6e8ee] px-3 font-mono text-xs"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-medium text-slate-700">
-                      Amount (PHP, optional)
+                    <label className="block text-xs font-medium text-[#525560]">
+                      ABC / Amount (PHP)
                     </label>
                     <input
                       type="number"
@@ -487,14 +760,14 @@ export function DocumentsPage({ onOpenDocument }: DocumentsPageProps) {
                       value={amount}
                       onChange={(e) => setAmount(e.target.value)}
                       placeholder="0.00"
-                      className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-blue-600 focus:outline-none"
+                      className="mt-1 h-9 w-full rounded-xl border border-[#e6e8ee] px-3 text-xs tabular-nums"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-slate-700">
-                    Requesting Office *
+                  <label className="block text-xs font-medium text-[#525560]">
+                    End User / Requesting Office *
                   </label>
                   <input
                     type="text"
@@ -502,13 +775,13 @@ export function DocumentsPage({ onOpenDocument }: DocumentsPageProps) {
                     value={requestingOffice}
                     onChange={(e) => setRequestingOffice(e.target.value)}
                     placeholder="e.g. Municipal Engineering Office"
-                    className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-blue-600 focus:outline-none"
+                    className="mt-1 h-9 w-full rounded-xl border border-[#e6e8ee] px-3 text-xs"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-slate-700">
-                    Particulars / Purpose *
+                  <label className="block text-xs font-medium text-[#525560]">
+                    Project Title / Particulars *
                   </label>
                   <textarea
                     required
@@ -516,60 +789,60 @@ export function DocumentsPage({ onOpenDocument }: DocumentsPageProps) {
                     value={particulars}
                     onChange={(e) => setParticulars(e.target.value)}
                     placeholder="Describe the procurement item or purpose..."
-                    className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-blue-600 focus:outline-none"
+                    className="mt-1 w-full rounded-xl border border-[#e6e8ee] px-3 py-2 text-xs"
                   />
                 </div>
 
-                <div className="grid gap-4 sm:grid-cols-3">
+                <div className="grid gap-3 sm:grid-cols-3">
                   <div>
-                    <label className="block text-xs font-medium text-slate-700">
+                    <label className="block text-xs font-medium text-[#525560]">
                       Initial Location
                     </label>
                     <input
                       type="text"
                       value={initialLocation}
                       onChange={(e) => setInitialLocation(e.target.value)}
-                      className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-blue-600 focus:outline-none"
+                      className="mt-1 h-9 w-full rounded-xl border border-[#e6e8ee] px-3 text-xs"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-slate-700">
+                    <label className="block text-xs font-medium text-[#525560]">
                       Initial Holder
                     </label>
                     <input
                       type="text"
                       value={initialHolder}
                       onChange={(e) => setInitialHolder(e.target.value)}
-                      className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-blue-600 focus:outline-none"
+                      className="mt-1 h-9 w-full rounded-xl border border-[#e6e8ee] px-3 text-xs"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-slate-700">
+                    <label className="block text-xs font-medium text-[#525560]">
                       Registered By
                     </label>
                     <input
                       type="text"
                       value={registeredBy}
                       onChange={(e) => setRegisteredBy(e.target.value)}
-                      className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-blue-600 focus:outline-none"
+                      className="mt-1 h-9 w-full rounded-xl border border-[#e6e8ee] px-3 text-xs"
                     />
                   </div>
                 </div>
 
-                <div className="flex justify-end gap-2 pt-2">
+                <div className="flex justify-end gap-2 border-t border-[#f1f2f6] pt-3.5">
                   <button
                     type="button"
                     onClick={() => setShowRegister(false)}
-                    className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                    className="h-9 rounded-full border border-[#e6e8ee] bg-white px-4 text-xs font-medium text-[#525560] hover:bg-[#f7f8fa]"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="rounded-md bg-[#1d4ed8] px-4 py-2 text-sm font-medium text-white hover:bg-[#1e40af] disabled:opacity-50"
+                    className="h-9 rounded-full bg-[#141418] px-5 text-xs font-medium text-white hover:bg-[#24242c] disabled:opacity-50"
                   >
-                    {submitting ? "Registering..." : "Register Document"}
+                    {submitting ? "Registering..." : "Register PR"}
                   </button>
                 </div>
               </form>

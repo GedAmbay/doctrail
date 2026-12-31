@@ -1,235 +1,200 @@
 import { useEffect, useState } from "react";
-import {
-  FileSpreadsheet,
-  FileText,
-  Printer,
-  ScanBarcode,
-  ArrowUpRight,
-  Clock,
-  CheckCircle2,
-  FolderOpen,
-  Activity,
-} from "lucide-react";
-import { Card, CardContent, CardHeader } from "@/components/ui/Card";
-import { Badge } from "@/components/ui/Badge";
+import { ArrowRight, Check, Printer, ScanBarcode } from "lucide-react";
+import { Card, CardHeader } from "@/components/ui/Card";
 import { StatusBadge } from "@/components/ui/StatusBadge";
-import { getDatabaseHealth } from "@/services/tauri";
 import { formatDateTime, getDashboardSummary } from "@/services/documents";
 import type { DashboardSummary } from "@/types/documents";
-import type {
-  AppStatus,
-  DatabaseHealth,
-  NavSectionId,
-} from "@/types/navigation";
+import type { NavSectionId } from "@/types/navigation";
 
 interface DashboardPageProps {
-  appStatus: AppStatus | null;
   onNavigate: (section: NavSectionId) => void;
   onOpenDocument: (documentId: string) => void;
 }
 
 export function DashboardPage({
-  appStatus,
   onNavigate,
   onOpenDocument,
 }: DashboardPageProps) {
-  const [dbHealth, setDbHealth] = useState<DatabaseHealth | null>(null);
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
 
   useEffect(() => {
     let mounted = true;
-    Promise.all([getDatabaseHealth(), getDashboardSummary()])
-      .then(([health, dash]) => {
-        if (!mounted) return;
-        setDbHealth(health);
-        setSummary(dash);
+    getDashboardSummary()
+      .then((dash) => {
+        if (mounted) setSummary(dash);
       })
-      .catch(() => {
-        // Handled gracefully in browser preview
-      });
+      .catch(() => {});
     return () => {
       mounted = false;
     };
   }, []);
 
-  const summaryCards = [
+  const metrics = [
     {
-      label: "Total Documents",
-      value: summary ? String(summary.totalDocuments) : "—",
-      badge: "Registry",
-      variant: "neutral" as const,
-      icon: FolderOpen,
+      label: "Total PRs",
+      value: summary?.totalDocuments ?? null,
+      accent: "text-[#141418]",
+      tag: "Registry",
     },
     {
-      label: "Currently Out",
-      value: summary ? String(summary.currentlyOut) : "—",
-      badge: "OUT / Released",
-      variant: "out" as const,
-      icon: ArrowUpRight,
+      label: "Released",
+      value: summary?.currentlyOut ?? null,
+      accent: "text-[#e39a3b]",
+      tag: "In Transit",
     },
     {
-      label: "Received / Returned",
-      value: summary ? String(summary.receivedReturned) : "—",
-      badge: "IN / Received",
-      variant: "in" as const,
-      icon: CheckCircle2,
+      label: "Received",
+      value: summary?.receivedReturned ?? null,
+      accent: "text-[#28b473]",
+      tag: "In BAC",
     },
     {
-      label: "Pending / In Process",
-      value: summary ? String(summary.pendingInProcess) : "—",
-      badge: "Pending",
-      variant: "pending" as const,
-      icon: Clock,
-    },
-    {
-      label: "Recently Updated (7d)",
-      value: summary ? String(summary.recentlyUpdated) : "—",
-      badge: "Activity",
-      variant: "navy" as const,
-      icon: Activity,
+      label: "Pending",
+      value: summary?.pendingInProcess ?? null,
+      accent: "text-[#1a6df5]",
+      tag: "Review",
     },
   ];
 
   return (
-    <div className="space-y-6">
-      {/* Quick actions */}
+    <div className="space-y-5">
+      {/* Top Action Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-base font-semibold text-slate-900">
-            Operations Overview
-          </h2>
-          <p className="text-xs text-slate-500">
-            {dbHealth
-              ? `Live statistics from local SQLite database (schema v${dbHealth.schemaVersion}, integrity: ${dbHealth.integrityMessage}).`
-              : "Connect via Tauri desktop runtime to inspect live SQLite database metrics."}
-          </p>
-        </div>
+        <p className="text-sm font-medium text-[#757a88]">
+          Document tracking overview
+        </p>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => onNavigate("scan-barcode")}
-            className="inline-flex items-center gap-2 rounded-md bg-[#1d4ed8] px-3.5 py-2 text-sm font-medium text-white shadow-xs transition hover:bg-[#1e40af]"
-          >
-            <ScanBarcode className="h-4 w-4" />
-            Scan Barcode
-          </button>
+        <div className="flex items-center gap-2.5">
           <button
             type="button"
             onClick={() => onNavigate("tracking-slip-printing")}
-            className="inline-flex items-center gap-2 rounded-md border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 shadow-xs transition hover:bg-slate-50"
+            className="inline-flex h-10 items-center gap-2 rounded-full border border-[#e6e8ee] bg-white px-4 text-sm font-medium text-[#525560] shadow-[0_1px_2px_rgba(0,0,0,0.02)] transition hover:bg-[#f7f8fa]"
           >
-            <Printer className="h-4 w-4" />
-            Print Tracking Slip
+            <Printer className="h-4 w-4 text-[#8c909c]" />
+            Print Slip
           </button>
           <button
             type="button"
-            onClick={() => onNavigate("pr-control-sources")}
-            className="inline-flex items-center gap-2 rounded-md border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 shadow-xs transition hover:bg-slate-50"
+            onClick={() => onNavigate("scan-barcode")}
+            className="inline-flex h-10 items-center gap-2 rounded-full border border-[#e6e8ee] bg-white py-1.5 pl-2 pr-4 text-sm font-medium text-[#1a6df5] shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition hover:border-[#bfdbfe] hover:bg-[#eff6ff]"
           >
-            <FileSpreadsheet className="h-4 w-4" />
-            PR Control Sources
-          </button>
-          <button
-            type="button"
-            onClick={() => onNavigate("documents")}
-            className="inline-flex items-center gap-2 rounded-md border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 shadow-xs transition hover:bg-slate-50"
-          >
-            <FileText className="h-4 w-4" />
-            View Documents
+            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#1a6df5] text-white">
+              <ScanBarcode className="h-3.5 w-3.5" />
+            </span>
+            Scan Barcode
           </button>
         </div>
       </div>
 
-      {/* Live SQLite summary cards */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-        {summaryCards.map((card) => {
-          const Icon = card.icon;
-          return (
-            <Card key={card.label}>
-              <CardContent className="p-4">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-medium text-slate-500">
-                    {card.label}
-                  </span>
-                  <Icon className="h-4 w-4 text-slate-400" />
-                </div>
-                <div className="mt-3 flex items-baseline justify-between gap-2">
-                  <span className="text-2xl font-bold text-slate-900">
-                    {card.value}
-                  </span>
-                  <Badge variant={card.variant}>{card.badge}</Badge>
-                </div>
-              </CardContent>
-            </Card>
-          );
-        })}
+      {/* Stat Cards */}
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+        {metrics.map((m) => (
+          <Card key={m.label} className="px-5 py-4.5">
+            <div className="flex items-center justify-between">
+              <p className="text-sm font-medium text-[#757a88]">{m.label}</p>
+              <span className="text-xs font-medium text-[#9ca0ac]">
+                {m.tag}
+              </span>
+            </div>
+            <p
+              className={`mt-2 text-3xl font-bold tracking-tight tabular-nums ${m.accent}`}
+            >
+              {m.value !== null ? m.value : "â€”"}
+            </p>
+          </Card>
+        ))}
       </div>
 
-      {/* Documents Outside + Latest Registered */}
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <h3 className="text-sm font-semibold text-slate-900">
-              Documents Currently Outside BAC Office
-            </h3>
+      {/* Operational Lists */}
+      <div className="grid gap-5 lg:grid-cols-2">
+        <Card className="overflow-hidden">
+          <CardHeader className="flex items-center justify-between bg-[#fafbfc]">
+            <h2 className="text-[15px] font-semibold text-[#141418]">
+              Currently Released
+            </h2>
+            <button
+              type="button"
+              onClick={() => onNavigate("documents")}
+              className="inline-flex items-center gap-1 text-sm font-medium text-[#1a6df5] hover:text-[#1a6df5]"
+            >
+              View all
+              <ArrowRight className="h-3.5 w-3.5" />
+            </button>
           </CardHeader>
-          <div className="divide-y divide-slate-100">
+          <div className="divide-y divide-[#f2f3f7]">
             {!summary || summary.documentsOutside.length === 0 ? (
-              <p className="px-5 py-8 text-center text-xs text-slate-500">
-                No documents are currently marked OUT.
+              <p className="px-5 py-10 text-center text-sm text-[#8c909c]">
+                No released documents
               </p>
             ) : (
               summary.documentsOutside.map((doc) => (
                 <div
                   key={doc.id}
                   onClick={() => onOpenDocument(doc.id)}
-                  className="flex cursor-pointer items-center justify-between px-5 py-3 hover:bg-blue-50/50"
+                  className="flex cursor-pointer items-center justify-between px-5 py-3.5 text-sm transition-colors hover:bg-[#f9fafb]"
                 >
-                  <div className="min-w-0">
-                    <p className="font-mono text-sm font-semibold text-[#0f2942]">
-                      {doc.prNumber}
-                    </p>
-                    <p className="truncate text-xs text-slate-600">
-                      {doc.currentLocationName} · Holder:{" "}
-                      {doc.currentHolderName}
-                    </p>
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[#e2e4ec] text-[#9ca0ac]">
+                      <Check className="h-3 w-3" />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="truncate font-medium text-[#141418]">
+                        {doc.currentLocationName || "External Office"}
+                      </p>
+                      <p className="font-mono text-xs text-[#8c909c] tabular-nums">
+                        {doc.prNumber}
+                      </p>
+                    </div>
                   </div>
-                  <StatusBadge status={doc.status} />
+                  <span className="ml-3 shrink-0 text-sm font-medium text-[#e39a3b]">
+                    {doc.currentHolderName}
+                  </span>
                 </div>
               ))
             )}
           </div>
         </Card>
 
-        <Card>
-          <CardHeader>
-            <h3 className="text-sm font-semibold text-slate-900">
-              Latest Registered PRs
-            </h3>
+        <Card className="overflow-hidden">
+          <CardHeader className="flex items-center justify-between bg-[#fafbfc]">
+            <h2 className="text-[15px] font-semibold text-[#141418]">
+              Latest PRs
+            </h2>
+            <button
+              type="button"
+              onClick={() => onNavigate("documents")}
+              className="inline-flex items-center gap-1 text-sm font-medium text-[#1a6df5] hover:text-[#1a6df5]"
+            >
+              View all
+              <ArrowRight className="h-3.5 w-3.5" />
+            </button>
           </CardHeader>
-          <div className="divide-y divide-slate-100">
+          <div className="divide-y divide-[#f2f3f7]">
             {!summary || summary.latestRegistered.length === 0 ? (
-              <p className="px-5 py-8 text-center text-xs text-slate-500">
-                No PRs registered yet. Register a PR in Documents or sync from
-                Google Sheets.
+              <p className="px-5 py-10 text-center text-sm text-[#8c909c]">
+                No records yet
               </p>
             ) : (
               summary.latestRegistered.map((doc) => (
                 <div
                   key={doc.id}
                   onClick={() => onOpenDocument(doc.id)}
-                  className="flex cursor-pointer items-center justify-between px-5 py-3 hover:bg-blue-50/50"
+                  className="flex cursor-pointer items-center justify-between px-5 py-3.5 text-sm transition-colors hover:bg-[#f9fafb]"
                 >
-                  <div className="min-w-0">
-                    <p className="font-mono text-sm font-semibold text-[#0f2942]">
-                      {doc.prNumber}
-                    </p>
-                    <p className="truncate text-xs text-slate-600">
-                      {doc.requestingOffice} — {doc.particulars}
-                    </p>
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[#e2e4ec] text-[#9ca0ac]">
+                      <Check className="h-3 w-3" />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="truncate font-medium text-[#141418]">
+                        {doc.particulars || doc.requestingOffice || "â€”"}
+                      </p>
+                      <p className="font-mono text-xs text-[#8c909c] tabular-nums">
+                        {doc.prNumber}
+                      </p>
+                    </div>
                   </div>
-                  <span className="ml-3 shrink-0 text-xs text-slate-500">
+                  <span className="ml-3 shrink-0 text-xs text-[#757a88] tabular-nums">
                     {formatDateTime(doc.createdAt)}
                   </span>
                 </div>
@@ -239,86 +204,49 @@ export function DashboardPage({
         </Card>
       </div>
 
-      {/* Recent Document Activity */}
-      <Card>
-        <CardHeader>
-          <h3 className="text-sm font-semibold text-slate-900">
-            Recent Document Activity
-          </h3>
+      {/* Recent Movements */}
+      <Card className="overflow-hidden">
+        <CardHeader className="flex items-center justify-between bg-[#fafbfc]">
+          <h2 className="text-[15px] font-semibold text-[#141418]">
+            Recent Movements
+          </h2>
+          <button
+            type="button"
+            onClick={() => onNavigate("movement-history")}
+            className="inline-flex items-center gap-1 text-sm font-medium text-[#1a6df5] hover:text-[#1a6df5]"
+          >
+            History
+            <ArrowRight className="h-3.5 w-3.5" />
+          </button>
         </CardHeader>
-        <div className="divide-y divide-slate-100">
+        <div className="divide-y divide-[#f2f3f7]">
           {!summary || summary.recentMovements.length === 0 ? (
-            <p className="px-5 py-8 text-center text-xs text-slate-500">
-              No movement activity recorded yet.
+            <p className="px-5 py-10 text-center text-sm text-[#8c909c]">
+              No movements yet
             </p>
           ) : (
             summary.recentMovements.map((m) => (
               <div
                 key={m.id}
                 onClick={() => onOpenDocument(m.documentId)}
-                className="flex cursor-pointer items-center justify-between px-5 py-3 text-sm hover:bg-blue-50/50"
+                className="flex cursor-pointer items-center justify-between px-5 py-3.5 text-sm transition-colors hover:bg-[#f9fafb]"
               >
-                <div className="flex items-center gap-3 min-w-0">
+                <div className="flex min-w-0 items-center gap-3.5">
                   <StatusBadge status={m.movementType} />
-                  <span className="font-mono font-semibold text-[#0f2942]">
+                  <span className="font-mono font-medium text-[#141418] tabular-nums">
                     {m.prNumber}
                   </span>
-                  <span className="truncate text-xs text-slate-600">
-                    {m.origin} → {m.destination} (Rec: {m.receivedBy || "—"})
+                  <span className="truncate text-[#6b7080]">
+                    {m.origin} â†’ {m.destination}
                   </span>
                 </div>
-                <span className="ml-3 shrink-0 text-xs text-slate-500">
+                <span className="ml-3 shrink-0 text-xs text-[#757a88] tabular-nums">
                   {formatDateTime(m.createdAt)}
                 </span>
               </div>
             ))
           )}
         </div>
-      </Card>
-
-      {/* System & Database Health */}
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-slate-900">
-              System &amp; Database Health
-            </h3>
-            <Badge variant={dbHealth?.integrityOk ? "in" : "navy"}>
-              {dbHealth?.integrityOk
-                ? `SQLite Ready · Schema v${dbHealth.schemaVersion}`
-                : "SQLite Local Mode"}
-            </Badge>
-          </div>
-        </CardHeader>
-        <CardContent className="grid gap-4 text-sm sm:grid-cols-3">
-          <div>
-            <p className="text-xs font-medium text-slate-500">
-              Database Location
-            </p>
-            <p className="mt-1 font-mono text-xs text-slate-800 break-all">
-              {appStatus?.databasePath ??
-                "%APPDATA%\\DocTrail\\database\\doctrail.db"}
-            </p>
-          </div>
-          <div>
-            <p className="text-xs font-medium text-slate-500">
-              Foreign Keys &amp; Integrity
-            </p>
-            <p className="mt-1 text-slate-800">
-              {dbHealth
-                ? `FK: ${dbHealth.foreignKeysEnabled ? "ON" : "OFF"} · Check: ${dbHealth.integrityMessage.toUpperCase()}`
-                : "WAL mode · Foreign keys enforced"}
-            </p>
-          </div>
-          <div>
-            <p className="text-xs font-medium text-slate-500">
-              PR Control &amp; Printing
-            </p>
-            <p className="mt-1 text-slate-800">
-              Google Sheets API (by ID) · Local Code 128 A4 Printing
-            </p>
-          </div>
-        </CardContent>
       </Card>
     </div>
   );

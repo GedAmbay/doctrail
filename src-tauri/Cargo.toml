@@ -1,7 +1,7 @@
 [package]
 name = "doctrail"
 version = "0.1.0"
-description = "DocTrail — Procurement Document Tracking System for BAC Office"
+description = "DocTrail — Document Tracking System for BAC Office"
 authors = ["BAC Office"]
 edition = "2021"
 

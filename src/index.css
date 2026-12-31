@@ -1,21 +1,78 @@
 @import "tailwindcss";
 
 :root {
-  --doctrail-navy: #0f2942;
-  --doctrail-navy-hover: #173a5c;
-  --doctrail-navy-active: #1e4b75;
-  --doctrail-bg: #f4f6f9;
-  --doctrail-surface: #ffffff;
-  --doctrail-border: #e2e8f0;
-  --doctrail-primary: #1d4ed8;
+  --dt-canvas: #f5f6f8;
+  --dt-surface: #ffffff;
+  --dt-surface-subtle: #f7f8fa;
+  --dt-ink: #141418;
+  --dt-ink-secondary: #525560;
+  --dt-muted: #8c909c;
+  --dt-border: #eceef2;
+
+  /* Dark Obsidian Sidebar */
+  --dt-sidebar: #141418;
+  --dt-sidebar-surface: #1c1c22;
+  --dt-sidebar-active: #24242c;
+  --dt-sidebar-border: #26262f;
+  --dt-sidebar-muted: #8b8d98;
+
+  /* DocTrail Logo Blue Accent */
+  --dt-accent: #1a6df5;
+  --dt-accent-hover: #1456cc;
+  --dt-accent-soft: #eff6ff;
+  --dt-accent-deep: #0b2545;
+
+  --dt-primary: #141418;
+  --dt-primary-hover: #24242c;
 }
 
 @layer base {
+  html,
   body {
-    font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
-    background-color: var(--doctrail-bg);
-    color: #0f172a;
+    font-family: "Plus Jakarta Sans", "Inter", "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
+    background-color: var(--dt-canvas);
+    color: var(--dt-ink);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
+
+  input:focus,
+  select:focus,
+  textarea:focus {
+    outline: none;
+    border-color: #1a6df5;
+    box-shadow: 0 0 0 3px rgba(26, 109, 245, 0.14);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #d4d7df;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #b8bcc8;
+}
+
+.sidebar-scroll::-webkit-scrollbar-thumb {
+  background: #2c2c36;
+}
+
+.sidebar-scroll::-webkit-scrollbar-thumb:hover {
+  background: #3d3d4a;
 }
 
 @page {

@@ -1,15 +1,11 @@
 import { DashboardPage } from "@/pages/DashboardPage";
-import { DocumentsPage } from "@/pages/DocumentsPage";
+import { DocumentsHubPage } from "@/pages/DocumentsHubPage";
 import { DocumentDetailPage } from "@/pages/DocumentDetailPage";
 import { ScanBarcodePage } from "@/pages/ScanBarcodePage";
-import { TrackingSlipPrintingPage } from "@/pages/TrackingSlipPrintingPage";
-import { MovementHistoryPage } from "@/pages/MovementHistoryPage";
 import { PrControlSourcesPage } from "@/pages/PrControlSourcesPage";
 import { ArchivesPage } from "@/pages/ArchivesPage";
 import { ReportsPage } from "@/pages/ReportsPage";
-import { UserManagementPage } from "@/pages/UserManagementPage";
-import { SettingsPage } from "@/pages/SettingsPage";
-import { BackupRestorePage } from "@/pages/BackupRestorePage";
+import { SettingsHubPage } from "@/pages/SettingsHubPage";
 import type { AppStatus, NavSectionId } from "@/types/navigation";
 
 interface ModuleViewProps {
@@ -29,7 +25,6 @@ export function ModuleView({
   selectedDocumentId,
   printDocumentId,
   isOnline,
-  appStatus,
   onNavigate,
   onOpenDocument,
   onCloseDocument,
@@ -49,28 +44,38 @@ export function ModuleView({
     case "dashboard":
       return (
         <DashboardPage
-          appStatus={appStatus}
           onNavigate={onNavigate}
           onOpenDocument={onOpenDocument}
         />
       );
 
     case "documents":
-      return <DocumentsPage onOpenDocument={onOpenDocument} />;
+      return (
+        <DocumentsHubPage
+          initialTab="registry"
+          onOpenDocument={onOpenDocument}
+        />
+      );
 
     case "scan-barcode":
       return <ScanBarcodePage onOpenDocument={onOpenDocument} />;
 
     case "tracking-slip-printing":
       return (
-        <TrackingSlipPrintingPage
-          initialDocumentId={printDocumentId}
+        <DocumentsHubPage
+          initialTab="slips"
+          printDocumentId={printDocumentId}
           onOpenDocument={onOpenDocument}
         />
       );
 
     case "movement-history":
-      return <MovementHistoryPage onOpenDocument={onOpenDocument} />;
+      return (
+        <DocumentsHubPage
+          initialTab="movements"
+          onOpenDocument={onOpenDocument}
+        />
+      );
 
     case "pr-control-sources":
       return (
@@ -87,12 +92,12 @@ export function ModuleView({
       return <ReportsPage onOpenDocument={onOpenDocument} />;
 
     case "user-management":
-      return <UserManagementPage />;
+      return <SettingsHubPage initialTab="users" />;
 
     case "settings":
-      return <SettingsPage />;
+      return <SettingsHubPage initialTab="general" />;
 
     case "backup-restore":
-      return <BackupRestorePage />;
+      return <SettingsHubPage initialTab="backup" />;
   }
 }

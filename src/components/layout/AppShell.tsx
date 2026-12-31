@@ -22,18 +22,22 @@ export function AppShell({
     NAV_ITEMS.find((item) => item.id === activeSection) ?? NAV_ITEMS[0];
 
   return (
-    <div className="flex h-screen overflow-hidden bg-[#f4f6f9]">
+    <div className="flex h-screen overflow-hidden bg-[#f5f6f8] p-2.5 gap-2.5">
       <Sidebar
         activeSection={activeSection}
         onSelectSection={onSelectSection}
+        isOnline={isOnline}
+        appStatus={appStatus}
       />
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-2xl bg-[#f5f6f8]">
         <Header
           currentItem={currentItem}
           isOnline={isOnline}
           appStatus={appStatus}
         />
-        <main className="flex-1 overflow-y-auto p-6">{children}</main>
+        <main className="flex-1 overflow-y-auto px-6 pb-6 pt-2">
+          <div className="w-full">{children}</div>
+        </main>
       </div>
     </div>
   );

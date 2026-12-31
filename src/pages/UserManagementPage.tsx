@@ -104,7 +104,7 @@ export function UserManagementPage() {
       <Card>
         <CardHeader>
           <div className="flex items-center gap-2">
-            <UserPlus className="h-4 w-4 text-[#0f2942]" />
+            <UserPlus className="h-4 w-4 text-[#141418]" />
             <h3 className="text-sm font-semibold text-slate-900">
               Add BAC Office Account
             </h3>
@@ -153,7 +153,7 @@ export function UserManagementPage() {
             <button
               type="submit"
               disabled={creating}
-              className="rounded-md bg-[#1d4ed8] px-4 py-2 text-sm font-medium text-white hover:bg-[#1e40af] disabled:opacity-50"
+              className="rounded-full bg-[#141418] px-4 py-2 text-sm font-medium text-white hover:bg-[#24242c] disabled:opacity-50"
             >
               {creating ? "Creating..." : "Create Account"}
             </button>
@@ -170,7 +170,7 @@ export function UserManagementPage() {
         </CardHeader>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-600">
+            <thead className="border-b border-slate-200 bg-slate-50 text-sm font-semibold uppercase text-slate-600">
               <tr>
                 <th className="px-4 py-2.5">Username</th>
                 <th className="px-4 py-2.5">Full Name</th>
@@ -184,7 +184,7 @@ export function UserManagementPage() {
                 <tr>
                   <td
                     colSpan={5}
-                    className="px-4 py-8 text-center text-xs text-slate-500"
+                    className="px-4 py-8 text-center text-sm text-slate-500"
                   >
                     No user accounts registered yet. Create an Administrator
                     account above.
@@ -193,7 +193,7 @@ export function UserManagementPage() {
               ) : (
                 users.map((u) => (
                   <tr key={u.id}>
-                    <td className="px-4 py-2.5 font-mono text-xs font-semibold text-[#0f2942]">
+                    <td className="px-4 py-2.5 font-mono text-sm font-semibold text-[#141418]">
                       {u.username}
                     </td>
                     <td className="px-4 py-2.5 text-slate-800">{u.fullName}</td>
@@ -211,7 +211,7 @@ export function UserManagementPage() {
                       <button
                         type="button"
                         onClick={() => setResetTarget(u)}
-                        className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                        className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2.5 py-1 text-sm font-medium text-slate-700 hover:bg-slate-50"
                       >
                         <KeyRound className="h-3 w-3" />
                         Reset Password
@@ -219,7 +219,7 @@ export function UserManagementPage() {
                       <button
                         type="button"
                         onClick={() => void handleToggleActive(u)}
-                        className="rounded border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                        className="rounded border border-slate-300 bg-white px-2.5 py-1 text-sm font-medium text-slate-700 hover:bg-slate-50"
                       >
                         {u.isActive ? "Deactivate" : "Activate"}
                       </button>
@@ -236,7 +236,7 @@ export function UserManagementPage() {
       <Card>
         <CardHeader>
           <div className="flex items-center gap-2">
-            <Shield className="h-4 w-4 text-[#0f2942]" />
+            <Shield className="h-4 w-4 text-[#141418]" />
             <h3 className="text-sm font-semibold text-slate-900">
               System Audit Logs ({auditLogs.length})
             </h3>
@@ -244,7 +244,7 @@ export function UserManagementPage() {
         </CardHeader>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-600">
+            <thead className="border-b border-slate-200 bg-slate-50 text-sm font-semibold uppercase text-slate-600">
               <tr>
                 <th className="px-4 py-2.5">Timestamp</th>
                 <th className="px-4 py-2.5">Actor</th>
@@ -258,7 +258,7 @@ export function UserManagementPage() {
                 <tr>
                   <td
                     colSpan={5}
-                    className="px-4 py-8 text-center text-xs text-slate-500"
+                    className="px-4 py-8 text-center text-sm text-slate-500"
                   >
                     No audit entries recorded yet.
                   </td>
@@ -266,19 +266,19 @@ export function UserManagementPage() {
               ) : (
                 auditLogs.map((log) => (
                   <tr key={log.id}>
-                    <td className="px-4 py-2.5 text-xs whitespace-nowrap text-slate-500">
+                    <td className="px-4 py-2.5 text-sm whitespace-nowrap text-slate-500">
                       {formatDateTime(log.createdAt)}
                     </td>
-                    <td className="px-4 py-2.5 text-xs font-medium text-slate-800">
+                    <td className="px-4 py-2.5 text-sm font-medium text-slate-800">
                       {log.actor}
                     </td>
-                    <td className="px-4 py-2.5 font-mono text-xs text-slate-600">
+                    <td className="px-4 py-2.5 font-mono text-sm text-slate-600">
                       {log.entityType}
                     </td>
                     <td className="px-4 py-2.5">
                       <Badge variant="neutral">{log.action}</Badge>
                     </td>
-                    <td className="max-w-md truncate px-4 py-2.5 text-xs text-slate-600">
+                    <td className="max-w-md truncate px-4 py-2.5 text-sm text-slate-600">
                       {log.details ?? "—"}
                     </td>
                   </tr>
@@ -316,13 +316,13 @@ export function UserManagementPage() {
                       setResetTarget(null);
                       setNewPassword("");
                     }}
-                    className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700"
+                    className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    className="rounded-md bg-[#0f2942] px-3.5 py-1.5 text-xs font-semibold text-white"
+                    className="rounded-full bg-[#141418] px-3.5 py-1.5 text-sm font-semibold text-white"
                   >
                     Update Password
                   </button>

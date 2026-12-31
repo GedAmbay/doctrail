@@ -243,7 +243,7 @@ export function TrackingSlipPrintingPage({
           <CardContent className="flex flex-wrap items-end justify-between gap-4 p-4">
             <div className="flex flex-wrap items-end gap-3">
               <div>
-                <label className="block text-xs font-medium text-slate-600">
+                <label className="block text-sm font-medium text-slate-600">
                   Windows Printer
                 </label>
                 <div className="mt-1 flex items-center gap-1.5">
@@ -275,7 +275,7 @@ export function TrackingSlipPrintingPage({
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-600">
+                <label className="block text-sm font-medium text-slate-600">
                   Printed By
                 </label>
                 <input
@@ -305,19 +305,19 @@ export function TrackingSlipPrintingPage({
                 <Printer className="h-4 w-4" />
                 Print Dialog / PDF
               </button>
-              <button
-                type="button"
-                disabled={
-                  selectedIds.length === 0 || !selectedPrinter || printing
-                }
-                onClick={() => void handleDirectPrint()}
-                className="inline-flex items-center gap-1.5 rounded-md bg-[#1d4ed8] px-4 py-2 text-sm font-medium text-white shadow-xs hover:bg-[#1e40af] disabled:opacity-50"
-              >
-                <Printer className="h-4 w-4" />
-                {printing
-                  ? "Printing..."
-                  : `Direct Print (${selectedIds.length})`}
-              </button>
+                <button
+                  type="button"
+                  disabled={
+                    selectedIds.length === 0 || !selectedPrinter || printing
+                  }
+                  onClick={() => void handleDirectPrint()}
+                  className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#141418] px-4 text-sm font-medium text-white transition hover:bg-[#24242c] disabled:opacity-40"
+                >
+                  <Printer className="h-3.5 w-3.5" />
+                  {printing
+                    ? "Printing..."
+                    : `Direct Print (${selectedIds.length})`}
+                </button>
             </div>
           </CardContent>
         </Card>
@@ -353,7 +353,7 @@ export function TrackingSlipPrintingPage({
                 className="grid gap-4 sm:grid-cols-2"
               >
                 <div>
-                  <label className="block text-xs font-medium text-slate-700">
+                  <label className="block text-sm font-medium text-slate-700">
                     Office / Organization Name
                   </label>
                   <input
@@ -366,7 +366,7 @@ export function TrackingSlipPrintingPage({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-700">
+                  <label className="block text-sm font-medium text-slate-700">
                     Slip Heading
                   </label>
                   <input
@@ -379,7 +379,7 @@ export function TrackingSlipPrintingPage({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-700">
+                  <label className="block text-sm font-medium text-slate-700">
                     Movement Table Rows (4–12)
                   </label>
                   <input
@@ -414,7 +414,7 @@ export function TrackingSlipPrintingPage({
                   </label>
                 </div>
                 <div className="sm:col-span-2">
-                  <label className="block text-xs font-medium text-slate-700">
+                  <label className="block text-sm font-medium text-slate-700">
                     Footer Instructions
                   </label>
                   <input
@@ -437,7 +437,7 @@ export function TrackingSlipPrintingPage({
                   <button
                     type="submit"
                     disabled={savingSettings}
-                    className="rounded-md bg-[#0f2942] px-4 py-2 text-sm font-medium text-white hover:bg-[#173a5c]"
+                    className="rounded-full bg-[#141418] px-4 py-2 text-sm font-medium text-white hover:bg-[#24242c]"
                   >
                     {savingSettings ? "Saving..." : "Save Layout"}
                   </button>
@@ -460,7 +460,7 @@ export function TrackingSlipPrintingPage({
                 <button
                   type="button"
                   onClick={() => setSelectedIds([])}
-                  className="text-xs font-medium text-blue-700 hover:underline"
+                  className="text-sm font-medium text-blue-700 hover:underline"
                 >
                   Clear
                 </button>
@@ -473,13 +473,13 @@ export function TrackingSlipPrintingPage({
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Filter PR number or office..."
-                className="w-full rounded-md border border-slate-300 bg-white py-1.5 pr-3 pl-8 text-xs focus:border-blue-600 focus:outline-none"
+                className="w-full rounded-md border border-slate-300 bg-white py-1.5 pr-3 pl-8 text-sm focus:border-blue-600 focus:outline-none"
               />
             </div>
           </CardHeader>
           <div className="max-h-[540px] divide-y divide-slate-100 overflow-y-auto">
             {documents.length === 0 ? (
-              <p className="p-5 text-center text-xs text-slate-500">
+              <p className="p-5 text-center text-sm text-slate-500">
                 No registered PR documents yet. Register a PR in Documents first
                 to generate its tracking slip.
               </p>
@@ -501,13 +501,13 @@ export function TrackingSlipPrintingPage({
                       <Square className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
                     )}
                     <div className="min-w-0 flex-1">
-                      <p className="font-mono text-sm font-semibold text-[#0f2942]">
+                      <p className="font-mono text-sm font-semibold text-[#141418]">
                         {doc.prNumber}
                       </p>
-                      <p className="truncate text-xs text-slate-600">
+                      <p className="truncate text-sm text-slate-600">
                         {doc.requestingOffice}
                       </p>
-                      <p className="truncate text-[11px] text-slate-500">
+                      <p className="truncate text-xs text-slate-500">
                         {doc.particulars}
                       </p>
                     </div>
@@ -536,10 +536,10 @@ export function TrackingSlipPrintingPage({
           ) : (
             slips.map((slip) => (
               <div key={slip.document.id} className="space-y-2">
-                <div className="no-print flex items-center justify-between text-xs text-slate-600">
+                <div className="no-print flex items-center justify-between text-sm text-slate-600">
                   <span>
                     Preview for{" "}
-                    <strong className="font-mono text-[#0f2942]">
+                    <strong className="font-mono text-[#141418]">
                       PR {slip.document.prNumber}
                     </strong>{" "}
                     ({slip.previousPrintCount} previous print
@@ -564,18 +564,14 @@ export function TrackingSlipPrintingPage({
       <Card className="no-print">
         <CardHeader>
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-slate-900">
-              Print History (`print_logs`)
+            <h3 className="text-[15px] font-semibold text-slate-900">
+              Print History
             </h3>
-            <span className="text-xs text-slate-500">
-              Tracked separately from movement history — printing never creates
-              a document movement.
-            </span>
           </div>
         </CardHeader>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-600">
+            <thead className="border-b border-slate-200 bg-slate-50 text-sm font-semibold uppercase tracking-wide text-slate-600">
               <tr>
                 <th className="px-4 py-2.5">Timestamp</th>
                 <th className="px-4 py-2.5">PR No.</th>
@@ -590,7 +586,7 @@ export function TrackingSlipPrintingPage({
                 <tr>
                   <td
                     colSpan={6}
-                    className="px-4 py-8 text-center text-xs text-slate-500"
+                    className="px-4 py-8 text-center text-sm text-slate-500"
                   >
                     No tracking slips printed yet.
                   </td>
@@ -602,10 +598,10 @@ export function TrackingSlipPrintingPage({
                     onClick={() => onOpenDocument(log.documentId)}
                     className="cursor-pointer hover:bg-blue-50/50"
                   >
-                    <td className="px-4 py-2.5 text-xs whitespace-nowrap">
+                    <td className="px-4 py-2.5 text-sm whitespace-nowrap">
                       {formatDateTime(log.printedAt)}
                     </td>
-                    <td className="px-4 py-2.5 font-mono font-semibold text-[#0f2942]">
+                    <td className="px-4 py-2.5 font-mono font-semibold text-[#141418]">
                       {log.prNumber}
                     </td>
                     <td className="px-4 py-2.5">
@@ -617,10 +613,10 @@ export function TrackingSlipPrintingPage({
                         {log.printType}
                       </Badge>
                     </td>
-                    <td className="px-4 py-2.5 text-xs text-slate-700">
+                    <td className="px-4 py-2.5 text-sm text-slate-700">
                       {log.printerName}
                     </td>
-                    <td className="px-4 py-2.5 text-xs text-slate-700">
+                    <td className="px-4 py-2.5 text-sm text-slate-700">
                       {log.printedBy}
                     </td>
                     <td className="px-4 py-2.5">
