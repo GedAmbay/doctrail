@@ -117,15 +117,15 @@ export function Sidebar({
       {/* Brand mark */}
       <div
         className={cn(
-          "flex h-16 shrink-0 items-center px-5",
-          collapsed && "justify-center px-0"
+          "flex shrink-0 items-center justify-center",
+          collapsed ? "h-16 px-0" : "px-5 pt-4 pb-3"
         )}
       >
         {collapsed ? (
           <img
-            src="/doctrail-icon.png?v=3"
+            src="/doctrail-icon.png?v=4"
             alt="DocTrail"
-            className="h-8 w-8 shrink-0 rounded-lg object-contain shadow-sm"
+            className="h-9 w-9 shrink-0 rounded-lg object-contain shadow-sm"
           />
         ) : (
           <img
@@ -135,7 +135,7 @@ export function Sidebar({
                 : "/doctrail-logo-dark-bg.png?v=3"
             }
             alt="DocTrail"
-            className="h-10 w-auto max-w-[176px] object-contain"
+            className="w-[152px] h-auto object-contain"
           />
         )}
       </div>
