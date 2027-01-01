@@ -5,15 +5,14 @@ pub mod services;
 pub mod validation;
 
 use commands::admin::{
-    add_bac_staff, authenticate_user, create_app_location, create_manual_backup, create_user,
-    delete_app_location, get_auto_backup_enabled, get_backups_directory, get_reports_summary,
-    list_app_locations, list_audit_logs, list_bac_staff, list_backups, list_users,
-    remove_bac_staff, reset_user_password, restore_from_backup, set_auto_backup_enabled,
-    toggle_user_active,
+    add_bac_staff, create_app_location, create_manual_backup, create_user, delete_app_location,
+    get_auto_backup_enabled, get_backups_directory, get_reports_summary, list_app_locations,
+    list_audit_logs, list_bac_staff, list_backups, list_users, remove_bac_staff,
+    reset_user_password, restore_from_backup, set_auto_backup_enabled, toggle_user_active,
 };
 use commands::documents::{
     find_document_by_barcode, get_dashboard_summary, get_document_detail, list_archive_years,
-    list_documents, list_movement_history, record_movement, register_document, void_movement,
+    list_documents, list_movement_history, record_movement, void_movement,
 };
 use commands::google_sheets::{
     connect_google_account, disconnect_google_account, fetch_spreadsheet_tabs,
@@ -24,8 +23,8 @@ use commands::google_sheets::{
     update_google_sheet_source_status,
 };
 use commands::printing::{
-    direct_print_tracking_slips, get_tracking_slip_data, get_tracking_slip_settings,
-    list_print_logs, list_windows_printers, record_print_log, save_tracking_slip_settings,
+    get_tracking_slip_data, get_tracking_slip_settings, record_print_log,
+    save_tracking_slip_settings,
 };
 use commands::system::{get_app_status, get_database_health};
 use db::Database;
@@ -44,7 +43,6 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             get_app_status,
             get_database_health,
-            register_document,
             list_documents,
             get_document_detail,
             find_document_by_barcode,
@@ -56,10 +54,7 @@ pub fn run() {
             get_tracking_slip_data,
             get_tracking_slip_settings,
             save_tracking_slip_settings,
-            list_windows_printers,
-            direct_print_tracking_slips,
             record_print_log,
-            list_print_logs,
             get_google_auth_status,
             save_google_oauth_client,
             connect_google_account,
@@ -81,7 +76,6 @@ pub fn run() {
             create_user,
             toggle_user_active,
             reset_user_password,
-            authenticate_user,
             list_audit_logs,
             list_app_locations,
             create_app_location,

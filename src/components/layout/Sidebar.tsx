@@ -12,7 +12,7 @@ import {
   Settings,
   Sun,
 } from "lucide-react";
-import type { AppStatus, NavSectionId } from "@/types/navigation";
+import type { NavSectionId } from "@/types/navigation";
 import { useTheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
@@ -38,7 +38,6 @@ interface SidebarProps {
   activeSection: NavSectionId;
   onSelectSection: (section: NavSectionId) => void;
   isOnline: boolean;
-  appStatus: AppStatus | null;
 }
 
 export function Sidebar({

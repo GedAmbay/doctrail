@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 
-export type ThemeMode = "light" | "dark";
+type ThemeMode = "light" | "dark";
 
 const STORAGE_KEY = "doctrail:theme";
 
-export function getInitialTheme(): ThemeMode {
+function getInitialTheme(): ThemeMode {
   if (typeof window === "undefined") return "light";
   try {
     const saved = window.localStorage.getItem(STORAGE_KEY);
@@ -15,7 +15,7 @@ export function getInitialTheme(): ThemeMode {
   return "light";
 }
 
-export function applyTheme(theme: ThemeMode): void {
+function applyTheme(theme: ThemeMode): void {
   if (typeof document === "undefined") return;
   const root = document.documentElement;
   root.classList.toggle("dark", theme === "dark");

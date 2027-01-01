@@ -17,30 +17,3 @@ export interface TrackingSlipData {
   previousPrintCount: number;
   settings: TrackingSlipSettings;
 }
-
-export interface WindowsPrinterInfo {
-  name: string;
-  isDefault: boolean;
-  status: string;
-  driverName: string;
-}
-
-export interface PrintLogItem {
-  id: string;
-  documentId: string;
-  prNumber: string;
-  requestingOffice: string;
-  printedAt: string;
-  printedBy: string;
-  printerName: string;
-  printType: "Original" | "Reprint";
-  printResult: "success" | "failed" | "cancelled";
-  errorMessage: string | null;
-}
-
-export interface DirectPrintResult {
-  success: boolean;
-  printedCount: number;
-  printerName: string;
-  message: string;
-}

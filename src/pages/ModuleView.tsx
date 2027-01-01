@@ -6,7 +6,7 @@ import { PrControlSourcesPage } from "@/pages/PrControlSourcesPage";
 import { ArchivesPage } from "@/pages/ArchivesPage";
 import { ReportsPage } from "@/pages/ReportsPage";
 import { SettingsHubPage } from "@/pages/SettingsHubPage";
-import type { AppStatus, NavSectionId } from "@/types/navigation";
+import type { NavSectionId } from "@/types/navigation";
 
 interface ModuleViewProps {
   section: NavSectionId;
@@ -14,7 +14,6 @@ interface ModuleViewProps {
   printDocumentId: string | null;
   documentsStatusFilter?: string;
   isOnline: boolean;
-  appStatus: AppStatus | null;
   onNavigate: (section: NavSectionId, statusFilter?: string) => void;
   onOpenDocument: (documentId: string) => void;
   onCloseDocument: () => void;

@@ -3,7 +3,7 @@ import { DocumentsPage } from "@/pages/DocumentsPage";
 import { MovementHistoryPage } from "@/pages/MovementHistoryPage";
 import { TrackingSlipPrintingPage } from "@/pages/TrackingSlipPrintingPage";
 
-export type DocumentsTab = "registry" | "movements" | "slips";
+type DocumentsTab = "registry" | "movements" | "slips";
 
 interface DocumentsHubPageProps {
   initialTab?: DocumentsTab;
@@ -69,7 +69,6 @@ export function DocumentsHubPage({
       {tab === "slips" && (
         <TrackingSlipPrintingPage
           initialDocumentId={printDocumentId}
-          onOpenDocument={onOpenDocument}
           actionsContainer={actionsEl}
         />
       )}

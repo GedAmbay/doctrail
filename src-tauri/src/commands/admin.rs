@@ -57,16 +57,6 @@ pub fn reset_user_password(
 }
 
 #[tauri::command]
-pub fn authenticate_user(
-    db: State<'_, Database>,
-    username: String,
-    password: String,
-) -> Result<User, String> {
-    db.with_conn(|conn| admin_repo::authenticate_user(conn, &username, &password))
-        .map_err(|e| e.to_string())
-}
-
-#[tauri::command]
 pub fn list_audit_logs(db: State<'_, Database>, limit: Option<i64>) -> Result<Vec<AuditLog>, String> {
     db.with_conn(|conn| admin_repo::list_audit_logs(conn, limit.unwrap_or(100)))
         .map_err(|e| e.to_string())

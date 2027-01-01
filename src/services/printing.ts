@@ -1,11 +1,8 @@
 import { invoke } from "@tauri-apps/api/core";
 import { isTauriRuntime } from "@/services/tauri";
 import type {
-  DirectPrintResult,
-  PrintLogItem,
   TrackingSlipData,
   TrackingSlipSettings,
-  WindowsPrinterInfo,
 } from "@/types/printing";
 
 export async function getTrackingSlipData(
@@ -44,24 +41,6 @@ export async function saveTrackingSlipSettings(
   });
 }
 
-export async function listWindowsPrinters(): Promise<WindowsPrinterInfo[]> {
-  if (!isTauriRuntime()) {
-    return [];
-  }
-  return invoke<WindowsPrinterInfo[]>("list_windows_printers");
-}
-
-export async function directPrintTrackingSlips(input: {
-  documentIds: string[];
-  printerName: string;
-  printedBy: string;
-}): Promise<DirectPrintResult> {
-  if (!isTauriRuntime()) {
-    throw new Error("Direct Windows printing requires the DocTrail desktop app.");
-  }
-  return invoke<DirectPrintResult>("direct_print_tracking_slips", { input });
-}
-
 export async function recordPrintLog(input: {
   documentId: string;
   printedBy: string;
@@ -71,15 +50,4 @@ export async function recordPrintLog(input: {
 }): Promise<void> {
   if (!isTauriRuntime()) return;
   await invoke("record_print_log", { input });
-}
-
-export async function listPrintLogs(params?: {
-  documentId?: string;
-  limit?: number;
-}): Promise<PrintLogItem[]> {
-  if (!isTauriRuntime()) return [];
-  return invoke<PrintLogItem[]>("list_print_logs", {
-    documentId: params?.documentId ?? null,
-    limit: params?.limit ?? 100,
-  });
 }

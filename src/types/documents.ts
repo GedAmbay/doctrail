@@ -48,23 +48,6 @@ export interface DocumentDetail {
   printCount: number;
 }
 
-export interface RegisterDocumentInput {
-  prNumber: string;
-  requestingOffice: string;
-  particulars: string;
-  amount?: number | null;
-  initialLocation?: string;
-  initialHolder?: string;
-  registeredBy?: string;
-}
-
-export interface RegisterDocumentResult {
-  created: boolean;
-  duplicate: boolean;
-  document: DocumentRecord;
-  message: string;
-}
-
 export interface ListDocumentsQuery {
   search?: string;
   controlYear?: number;

@@ -25,7 +25,6 @@ import type {
 
 interface TrackingSlipPrintingPageProps {
   initialDocumentId?: string | null;
-  onOpenDocument: (documentId: string) => void;
   actionsContainer?: HTMLElement | null;
 }
 

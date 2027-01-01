@@ -2,20 +2,10 @@ use tauri::State;
 
 use crate::db::documents_repo::{
     self, ArchiveYearSummary, DashboardSummary, DocumentDetail, ListDocumentsQuery,
-    MovementHistoryItem, PagedDocuments, RecordMovementInput, RegisterDocumentInput,
-    RegisterDocumentResult, VoidMovementInput,
+    MovementHistoryItem, PagedDocuments, RecordMovementInput, VoidMovementInput,
 };
 use crate::db::Database;
 use crate::models::Document;
-
-#[tauri::command]
-pub fn register_document(
-    db: State<'_, Database>,
-    input: RegisterDocumentInput,
-) -> Result<RegisterDocumentResult, String> {
-    db.with_conn(|conn| documents_repo::register_document(conn, input))
-        .map_err(|e| e.to_string())
-}
 
 #[tauri::command]
 pub fn list_documents(

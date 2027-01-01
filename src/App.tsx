@@ -184,7 +184,6 @@ export function App() {
         printDocumentId={printDocumentId}
         documentsStatusFilter={documentsStatusFilter}
         isOnline={isOnline}
-        appStatus={appStatus}
         onNavigate={handleSelectSection}
         onOpenDocument={(id) => setSelectedDocumentId(id)}
         onCloseDocument={() => setSelectedDocumentId(null)}

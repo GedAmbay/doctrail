@@ -9,8 +9,6 @@ import type {
   MovementHistoryItem,
   PagedDocuments,
   RecordMovementInput,
-  RegisterDocumentInput,
-  RegisterDocumentResult,
   VoidMovementInput,
 } from "@/types/documents";
 
@@ -20,13 +18,6 @@ function ensureDesktopRuntime(): void {
       "SQLite operations require the DocTrail desktop application (run via `npm run tauri dev`)."
     );
   }
-}
-
-export async function registerDocument(
-  input: RegisterDocumentInput
-): Promise<RegisterDocumentResult> {
-  ensureDesktopRuntime();
-  return invoke<RegisterDocumentResult>("register_document", { input });
 }
 
 export async function listDocuments(
