@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use argon2::password_hash::{PasswordHash, PasswordHasher, PasswordVerifier, SaltString};
 use argon2::Argon2;
 use chrono::Utc;
@@ -19,12 +21,23 @@ pub struct CountBucket {
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
+pub struct OfficeMonthBucket {
+    pub office: String,
+    pub year: i32,
+    pub month: i32,
+    pub count: i64,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct ReportsSummary {
     pub by_year: Vec<CountBucket>,
     pub by_office: Vec<CountBucket>,
+    pub by_office_month: Vec<OfficeMonthBucket>,
     pub by_location: Vec<CountBucket>,
     pub by_status: Vec<CountBucket>,
     pub documents_outside: Vec<Document>,
+    pub outside_remarks: HashMap<String, String>,
     pub movements_in_range: Vec<MovementHistoryItem>,
 }
 
@@ -347,6 +360,42 @@ pub fn get_reports_summary(
          FROM documents GROUP BY status ORDER BY cnt DESC",
     )?;
 
+    let mut office_month_stmt = conn.prepare(
+        "SELECT CASE WHEN TRIM(requesting_office) = '' THEN '(Unspecified)' ELSE requesting_office END AS office,
+                control_year, control_month, COUNT(*) AS cnt
+         FROM documents
+         GROUP BY office, control_year, control_month
+         ORDER BY control_year ASC, control_month ASC, cnt DESC, office ASC",
+    )?;
+    let by_office_month = office_month_stmt
+        .query_map([], |row| {
+            Ok(OfficeMonthBucket {
+                office: row.get(0)?,
+                year: row.get(1)?,
+                month: row.get(2)?,
+                count: row.get(3)?,
+            })
+        })?
+        .collect::<Result<Vec<_>, _>>()?;
+
+    let mut remarks_stmt = conn.prepare(
+        "SELECT m.document_id, m.remarks
+         FROM movement_logs m
+         INNER JOIN documents d ON d.id = m.document_id
+         WHERE d.status = 'out'
+           AND m.is_voided = 0
+           AND TRIM(COALESCE(m.remarks, '')) != ''
+         ORDER BY m.created_at DESC",
+    )?;
+    let mut outside_remarks: HashMap<String, String> = HashMap::new();
+    let remarks_rows = remarks_stmt.query_map([], |row| {
+        Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+    })?;
+    for row in remarks_rows {
+        let (doc_id, remark) = row?;
+        outside_remarks.entry(doc_id).or_insert(remark);
+    }
+
     let mut out_stmt = conn.prepare(
         "SELECT id, pr_number, control_year, control_month, sequence_number,
                 requesting_office, particulars, amount, barcode_value,
@@ -422,9 +471,11 @@ pub fn get_reports_summary(
     Ok(ReportsSummary {
         by_year,
         by_office,
+        by_office_month,
         by_location,
         by_status,
         documents_outside,
+        outside_remarks,
         movements_in_range,
     })
 }

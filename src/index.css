@@ -60,6 +60,65 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* ============================================================================
+   Modern Obsidian-Blue Luminous Analytics Cards (Reports)
+   ============================================================================ */
+.dt-analytics-card {
+  position: relative;
+  border-radius: 1.25rem;
+  background:
+    radial-gradient(
+      85% 58% at 50% 106%,
+      rgba(26, 109, 245, 0.24) 0%,
+      rgba(15, 45, 110, 0.12) 48%,
+      transparent 76%
+    ),
+    linear-gradient(180deg, #0b1120 0%, #090e1a 60%, #0c172e 100%);
+  border: 1px solid rgba(96, 165, 250, 0.22);
+  box-shadow:
+    0 10px 28px -12px rgba(4, 10, 24, 0.45),
+    inset 0 1px 0 rgba(147, 197, 253, 0.14);
+  overflow: hidden;
+}
+
+.dt-analytics-card::before,
+.dt-analytics-card::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Top electric-blue edge shimmer */
+.dt-analytics-card::before {
+  top: -1px;
+  width: 44%;
+  height: 1.5px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(96, 165, 250, 0.7) 50%,
+    transparent 100%
+  );
+  box-shadow: 0 0 12px 1px rgba(59, 130, 246, 0.45);
+}
+
+/* Bottom electric-blue edge shimmer */
+.dt-analytics-card::after {
+  bottom: -1px;
+  width: 50%;
+  height: 1.5px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(59, 130, 246, 0.75) 50%,
+    transparent 100%
+  );
+  box-shadow: 0 0 14px 1px rgba(37, 99, 235, 0.45);
+}
+
 @keyframes scan-beam {
   0%,
   100% {
@@ -113,8 +172,68 @@ html.dark ::-webkit-scrollbar-thumb:hover {
   background: #3b3f50;
 }
 
-html.dark aside {
+html.dark aside:not(.doctrail-sidebar-light) {
   border: 1px solid #232530;
+}
+
+/* Inverted Light Sidebar in Dark Mode */
+html.dark .doctrail-sidebar-light {
+  background-color: #f8f9fc;
+  color: #141418;
+  border: 1px solid #e2e6f0;
+  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.42);
+}
+
+html.dark .doctrail-sidebar-light .sidebar-brand-text {
+  color: #141418;
+}
+
+html.dark .doctrail-sidebar-light .sidebar-divider {
+  border-color: #e4e8f1;
+}
+
+html.dark .doctrail-sidebar-light .sidebar-item-active {
+  background-color: #e8effc;
+  color: #141418;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+html.dark .doctrail-sidebar-light .sidebar-item-idle {
+  color: #525866;
+}
+
+html.dark .doctrail-sidebar-light .sidebar-item-idle:hover {
+  background-color: #edf0f7;
+  color: #141418;
+}
+
+html.dark .doctrail-sidebar-light .sidebar-icon-idle {
+  color: #6b7280;
+}
+
+html.dark .doctrail-sidebar-light .sidebar-item-idle:hover .sidebar-icon-idle {
+  color: #141418;
+}
+
+html.dark .doctrail-sidebar-light .sidebar-muted {
+  color: #646a78;
+}
+
+html.dark .doctrail-sidebar-light .sidebar-utility-btn {
+  color: #525866;
+}
+
+html.dark .doctrail-sidebar-light .sidebar-utility-btn:hover {
+  background-color: #edf0f7;
+  color: #141418;
+}
+
+html.dark .doctrail-sidebar-light .sidebar-scroll::-webkit-scrollbar-thumb {
+  background: #d0d5e2;
+}
+
+html.dark .doctrail-sidebar-light .sidebar-scroll::-webkit-scrollbar-thumb:hover {
+  background: #b6bdd0;
 }
 
 html.dark select option {

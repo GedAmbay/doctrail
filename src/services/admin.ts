@@ -18,9 +18,11 @@ export async function getReportsSummary(params?: {
     return {
       byYear: [],
       byOffice: [],
+      byOfficeMonth: [],
       byLocation: [],
       byStatus: [],
       documentsOutside: [],
+      outsideRemarks: {},
       movementsInRange: [],
     };
   }

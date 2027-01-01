@@ -5,12 +5,21 @@ export interface CountBucket {
   count: number;
 }
 
+export interface OfficeMonthBucket {
+  office: string;
+  year: number;
+  month: number;
+  count: number;
+}
+
 export interface ReportsSummary {
   byYear: CountBucket[];
   byOffice: CountBucket[];
+  byOfficeMonth: OfficeMonthBucket[];
   byLocation: CountBucket[];
   byStatus: CountBucket[];
   documentsOutside: DocumentRecord[];
+  outsideRemarks: Record<string, string>;
   movementsInRange: MovementHistoryItem[];
 }
 

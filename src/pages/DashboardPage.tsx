@@ -58,28 +58,28 @@ export function DashboardPage({
     {
       label: "Total PRs",
       value: summary?.totalDocuments ?? null,
-      accent: "text-[#141418]",
+      accent: "text-white",
       filter: "",
       icon: FileText,
     },
     {
       label: "Released",
       value: summary?.currentlyOut ?? null,
-      accent: "text-[#e39a3b]",
+      accent: "text-amber-400",
       filter: "out",
       icon: ArrowUpRight,
     },
     {
       label: "Received",
       value: summary?.receivedReturned ?? null,
-      accent: "text-[#28b473]",
+      accent: "text-emerald-400",
       filter: "in",
       icon: ArrowDownLeft,
     },
     {
       label: "Pending",
       value: summary?.pendingInProcess ?? null,
-      accent: "text-[#1a6df5]",
+      accent: "text-blue-400",
       filter: "pending",
       icon: Clock,
     },
@@ -96,13 +96,13 @@ export function DashboardPage({
               key={m.label}
               type="button"
               onClick={() => onNavigate("documents", m.filter)}
-              className="group rounded-2xl border border-[#eceef2] bg-white px-5 py-4.5 text-left shadow-[0_1px_2px_rgba(16,24,40,0.03)] transition hover:border-[#d5dae3] hover:shadow-[0_4px_12px_rgba(16,24,40,0.05)]"
+              className="dt-analytics-card group cursor-pointer px-5 py-4.5 text-left transition duration-200 hover:-translate-y-0.5 hover:border-blue-400/45"
             >
               <div className="flex items-center justify-between">
-                <p className="text-sm font-medium text-[#757a88] group-hover:text-[#525560]">
+                <p className="text-sm font-medium text-[#8ea4c8] transition-colors group-hover:text-slate-100">
                   {m.label}
                 </p>
-                <Icon className="h-4 w-4 text-[#b4b7c2] transition-colors group-hover:text-[#757a88]" />
+                <Icon className="h-4 w-4 text-[#8ea4c8] transition-colors group-hover:text-slate-100" />
               </div>
               <p
                 className={`mt-2.5 text-3xl font-bold tracking-tight tabular-nums ${m.accent}`}
