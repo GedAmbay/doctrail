@@ -452,7 +452,7 @@ export function PrControlSourcesPage({
                 type="button"
                 disabled={!auth.hasClientConfig || connecting || !isOnline}
                 onClick={() => void handleConnectGoogle()}
-                className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#1a6df5] px-4 text-xs font-medium text-white transition hover:bg-[#1456cc] disabled:opacity-40"
+                className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#141418] px-4 text-xs font-medium text-white transition hover:bg-[#24242c] disabled:opacity-40"
               >
                 <Link2 className="h-3.5 w-3.5" />
                 {connecting ? "Waiting for Browser..." : "Connect Google"}
@@ -561,7 +561,7 @@ export function PrControlSourcesPage({
                       type="button"
                       disabled={!activeMapping || isSyncing}
                       onClick={() => void handleSyncSource(source.id)}
-                      className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#1a6df5] px-4 text-xs font-medium text-white shadow-xs transition hover:bg-[#1456cc] disabled:opacity-40"
+                      className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#141418] px-4 text-xs font-medium text-white shadow-xs transition hover:bg-[#24242c] disabled:opacity-40"
                     >
                       <RefreshCw
                         className={`h-3.5 w-3.5 ${isSyncing ? "animate-spin" : ""}`}
@@ -598,7 +598,7 @@ export function PrControlSourcesPage({
                     <button
                       type="button"
                       onClick={() => onOpenDocument(rev.documentId)}
-                      className="font-mono text-sm font-semibold text-[#141418] hover:text-[#1a6df5]"
+                      className="font-mono text-sm font-semibold text-[#141418] hover:underline"
                     >
                       PR {rev.prNumber}
                     </button>
@@ -621,7 +621,7 @@ export function PrControlSourcesPage({
                       onClick={() =>
                         void handleResolveReview(rev.id, "approve")
                       }
-                      className="inline-flex h-8.5 items-center gap-1 rounded-full bg-[#1a6df5] px-4 text-xs font-medium text-white hover:bg-[#1456cc]"
+                      className="inline-flex h-8.5 items-center gap-1 rounded-full bg-[#141418] px-4 text-xs font-medium text-white hover:bg-[#24242c]"
                     >
                       <Check className="h-3.5 w-3.5" />
                       Apply Update
@@ -718,7 +718,7 @@ export function PrControlSourcesPage({
                   </button>
                   <button
                     type="submit"
-                    className="h-9 rounded-full bg-[#1a6df5] px-5 text-xs font-medium text-white hover:bg-[#1456cc]"
+                    className="h-9 rounded-full bg-[#141418] px-5 text-xs font-medium text-white hover:bg-[#24242c]"
                   >
                     Save
                   </button>
@@ -749,7 +749,7 @@ export function PrControlSourcesPage({
                       type="button"
                       disabled={loadingDrive}
                       onClick={() => void handleFetchDriveFiles()}
-                      className="text-xs font-medium text-[#1a6df5] hover:underline"
+                      className="text-xs font-medium text-[#525560] hover:text-[#141418] hover:underline"
                     >
                       {loadingDrive ? "Loading..." : "Load My Spreadsheets"}
                     </button>
@@ -849,7 +849,7 @@ export function PrControlSourcesPage({
                   </button>
                   <button
                     type="submit"
-                    className="h-9 rounded-full bg-[#1a6df5] px-5 text-xs font-medium text-white hover:bg-[#1456cc]"
+                    className="h-9 rounded-full bg-[#141418] px-5 text-xs font-medium text-white hover:bg-[#24242c]"
                   >
                     Save Spreadsheet
                   </button>
@@ -1003,7 +1003,7 @@ export function PrControlSourcesPage({
                   </button>
                   <button
                     type="submit"
-                    className="h-9 rounded-full bg-[#1a6df5] px-5 text-xs font-medium text-white hover:bg-[#1456cc]"
+                    className="h-9 rounded-full bg-[#141418] px-5 text-xs font-medium text-white hover:bg-[#24242c]"
                   >
                     Save Mapping
                   </button>

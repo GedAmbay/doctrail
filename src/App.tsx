@@ -1,8 +1,19 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AppShell } from "@/components/layout/AppShell";
+import {
+  AuthLoadingScreen,
+  type AuthTransitionMode,
+} from "@/components/layout/AuthLoadingScreen";
+import { LoginPage } from "@/pages/LoginPage";
 import { ModuleView } from "@/pages/ModuleView";
+import {
+  clearSession,
+  loadPersistedSession,
+  persistSession,
+} from "@/services/auth";
 import { getAppStatus } from "@/services/tauri";
 import { syncAllActiveSources } from "@/services/googleSheets";
+import type { UserRecord } from "@/types/admin";
 import { NAV_ITEMS, type AppStatus, type NavSectionId } from "@/types/navigation";
 
 const AUTO_SYNC_INTERVAL_MS = 60_000;
@@ -52,6 +63,11 @@ function loadInitialNavState(): PersistedNavState {
 
 export function App() {
   const initialNav = loadInitialNavState();
+  const [currentUser, setCurrentUser] = useState<UserRecord | null>(() =>
+    loadPersistedSession()
+  );
+  const [authTransition, setAuthTransition] =
+    useState<AuthTransitionMode | null>(null);
   const [activeSection, setActiveSection] = useState<NavSectionId>(
     initialNav.activeSection
   );
@@ -120,8 +136,10 @@ export function App() {
     };
   }, []);
 
-  // Auto-sync on startup and every 60 seconds while online
+  // Auto-sync on startup and every 60 seconds while online & signed in
   useEffect(() => {
+    if (!currentUser) return;
+
     const startupTimer = window.setTimeout(() => {
       void runBackgroundSync();
     }, 1500);
@@ -134,7 +152,7 @@ export function App() {
       window.clearTimeout(startupTimer);
       window.clearInterval(intervalId);
     };
-  }, []);
+  }, [currentUser]);
 
   useEffect(() => {
     let mounted = true;
@@ -171,25 +189,69 @@ export function App() {
     setActiveSection("tracking-slip-printing");
   };
 
-  return (
-    <AppShell
-      activeSection={activeSection}
-      onSelectSection={handleSelectSection}
-      isOnline={isOnline}
-      appStatus={appStatus}
-    >
-      <ModuleView
-        section={activeSection}
-        selectedDocumentId={selectedDocumentId}
-        printDocumentId={printDocumentId}
-        documentsStatusFilter={documentsStatusFilter}
+  const handleAuthenticated = (user: UserRecord, remember: boolean) => {
+    persistSession(user, remember);
+    setAuthTransition("signin");
+    setCurrentUser(user);
+  };
+
+  const handleLogout = () => {
+    setAuthTransition("signout");
+  };
+
+  const handleTransitionComplete = useCallback(() => {
+    setAuthTransition((currentMode) => {
+      if (currentMode === "signout") {
+        clearSession();
+        setCurrentUser(null);
+        setSelectedDocumentId(null);
+        setPrintDocumentId(null);
+        setActiveSection("dashboard");
+      }
+      return null;
+    });
+  }, []);
+
+  if (!currentUser) {
+    return (
+      <LoginPage
         isOnline={isOnline}
-        onNavigate={handleSelectSection}
-        onOpenDocument={(id) => setSelectedDocumentId(id)}
-        onCloseDocument={() => setSelectedDocumentId(null)}
-        onOpenPrintSlip={handleOpenPrintSlip}
+        appStatus={appStatus}
+        onAuthenticated={handleAuthenticated}
       />
-    </AppShell>
+    );
+  }
+
+  return (
+    <>
+      {authTransition && (
+        <AuthLoadingScreen
+          mode={authTransition}
+          user={currentUser}
+          onComplete={handleTransitionComplete}
+        />
+      )}
+      <AppShell
+        activeSection={activeSection}
+        onSelectSection={handleSelectSection}
+        isOnline={isOnline}
+        appStatus={appStatus}
+        currentUser={currentUser}
+        onLogout={handleLogout}
+      >
+        <ModuleView
+          section={activeSection}
+          selectedDocumentId={selectedDocumentId}
+          printDocumentId={printDocumentId}
+          documentsStatusFilter={documentsStatusFilter}
+          isOnline={isOnline}
+          onNavigate={handleSelectSection}
+          onOpenDocument={(id) => setSelectedDocumentId(id)}
+          onCloseDocument={() => setSelectedDocumentId(null)}
+          onOpenPrintSlip={handleOpenPrintSlip}
+        />
+      </AppShell>
+    </>
   );
 }
 

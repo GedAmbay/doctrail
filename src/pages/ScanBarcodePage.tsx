@@ -215,7 +215,7 @@ export function ScanBarcodePage({ onOpenDocument }: ScanBarcodePageProps) {
               <button
                 type="submit"
                 disabled={searching}
-                className="h-11 min-w-[180px] rounded-full bg-[#1a6df5] px-9 text-sm font-medium text-white shadow-xs transition hover:bg-[#1456cc] disabled:opacity-40"
+                className="h-11 min-w-[180px] rounded-full bg-[#141418] px-9 text-sm font-medium text-white shadow-xs transition hover:bg-[#24242c] disabled:opacity-40"
               >
                 {searching ? "Opening..." : "Open"}
               </button>

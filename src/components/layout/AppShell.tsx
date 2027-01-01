@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { Header } from "@/components/layout/Header";
+import type { UserRecord } from "@/types/admin";
 import { NAV_ITEMS, type AppStatus, type NavSectionId } from "@/types/navigation";
 
 interface AppShellProps {
@@ -8,6 +9,8 @@ interface AppShellProps {
   onSelectSection: (section: NavSectionId) => void;
   isOnline: boolean;
   appStatus: AppStatus | null;
+  currentUser: UserRecord;
+  onLogout: () => void;
   children: ReactNode;
 }
 
@@ -16,6 +19,8 @@ export function AppShell({
   onSelectSection,
   isOnline,
   appStatus,
+  currentUser,
+  onLogout,
   children,
 }: AppShellProps) {
   const currentItem =
@@ -27,6 +32,8 @@ export function AppShell({
         activeSection={activeSection}
         onSelectSection={onSelectSection}
         isOnline={isOnline}
+        currentUser={currentUser}
+        onLogout={onLogout}
       />
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-2xl bg-[#f5f6f8]">
         <Header
@@ -34,6 +41,7 @@ export function AppShell({
           onSelectSection={onSelectSection}
           isOnline={isOnline}
           appStatus={appStatus}
+          currentUser={currentUser}
         />
         <main className="flex-1 overflow-y-auto px-6 pb-6 pt-2">
           <div className="w-full">{children}</div>

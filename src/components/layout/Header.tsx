@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Copy, Minus, Printer, ScanBarcode, Square, X } from "lucide-react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { isTauriRuntime } from "@/services/tauri";
+import type { UserRecord } from "@/types/admin";
 import type { AppStatus, NavItem, NavSectionId } from "@/types/navigation";
 
 interface HeaderProps {
@@ -9,6 +10,7 @@ interface HeaderProps {
   onSelectSection: (section: NavSectionId) => void;
   isOnline: boolean;
   appStatus: AppStatus | null;
+  currentUser: UserRecord;
 }
 
 function getGreeting(): string {
@@ -32,6 +34,7 @@ export function Header({
   onSelectSection,
   isOnline,
   appStatus,
+  currentUser,
 }: HeaderProps) {
   const [maximized, setMaximized] = useState(true);
   const inDesktop = isTauriRuntime();
@@ -64,9 +67,12 @@ export function Header({
   }, [inDesktop]);
 
   const isDashboard = currentItem.id === "dashboard";
+  const firstName = currentUser.fullName.trim().split(/\s+/)[0] || "";
 
   const displayTitle = isDashboard
-    ? getGreeting()
+    ? firstName
+      ? `${getGreeting()}, ${firstName}`
+      : getGreeting()
     : currentItem.id === "tracking-slip-printing" ||
         currentItem.id === "movement-history"
       ? "Documents"
@@ -109,7 +115,7 @@ export function Header({
             <button
               type="button"
               onClick={() => onSelectSection("scan-barcode")}
-              className="inline-flex h-9 items-center gap-2 rounded-full bg-[#1a6df5] px-4 text-sm font-medium text-white shadow-xs transition hover:bg-[#1456cc]"
+              className="inline-flex h-9 items-center gap-2 rounded-full bg-[#141418] px-4 text-sm font-medium text-white shadow-xs transition hover:bg-[#24242c]"
             >
               <ScanBarcode className="h-4 w-4" />
               Scan Barcode

@@ -124,7 +124,7 @@ export function DashboardPage({
             <button
               type="button"
               onClick={() => onNavigate("documents", "out")}
-              className="inline-flex items-center gap-1 text-sm font-medium text-[#1a6df5] hover:text-[#1456cc]"
+              className="inline-flex items-center gap-1 text-sm font-medium text-[#525560] transition hover:text-[#141418]"
             >
               View all
               <ArrowRight className="h-3.5 w-3.5" />
@@ -183,7 +183,7 @@ export function DashboardPage({
             <button
               type="button"
               onClick={() => onNavigate("documents", "")}
-              className="inline-flex items-center gap-1 text-sm font-medium text-[#1a6df5] hover:text-[#1456cc]"
+              className="inline-flex items-center gap-1 text-sm font-medium text-[#525560] transition hover:text-[#141418]"
             >
               View all
               <ArrowRight className="h-3.5 w-3.5" />
@@ -251,7 +251,7 @@ export function DashboardPage({
           <button
             type="button"
             onClick={() => onNavigate("movement-history")}
-            className="inline-flex items-center gap-1 text-sm font-medium text-[#1a6df5] hover:text-[#1456cc]"
+            className="inline-flex items-center gap-1 text-sm font-medium text-[#525560] transition hover:text-[#141418]"
           >
             History
             <ArrowRight className="h-3.5 w-3.5" />

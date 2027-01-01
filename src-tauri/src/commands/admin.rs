@@ -27,6 +27,22 @@ pub fn list_users(db: State<'_, Database>) -> Result<Vec<User>, String> {
 }
 
 #[tauri::command]
+pub fn has_any_users(db: State<'_, Database>) -> Result<bool, String> {
+    db.with_conn(|conn| admin_repo::has_any_users(conn))
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn login_user(
+    db: State<'_, Database>,
+    username: String,
+    password: String,
+) -> Result<User, String> {
+    db.with_conn(|conn| admin_repo::authenticate_and_audit(conn, &username, &password))
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
 pub fn create_user(db: State<'_, Database>, input: CreateUserInput) -> Result<User, String> {
     db.with_conn(|conn| admin_repo::create_user(conn, input))
         .map_err(|e| e.to_string())

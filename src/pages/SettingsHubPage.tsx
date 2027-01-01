@@ -32,7 +32,7 @@ export function SettingsHubPage({
               onClick={() => setTab(t.id)}
               className={`border-b-2 pb-3 text-sm font-semibold transition-colors ${
                 active
-                  ? "border-[#1a6df5] text-[#141418]"
+                  ? "border-[#141418] text-[#141418] dark:border-[#f1f3f7]"
                   : "border-transparent text-[#8c909c] hover:text-[#141418]"
               }`}
             >

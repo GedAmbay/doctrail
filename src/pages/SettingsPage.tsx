@@ -138,7 +138,7 @@ export function SettingsPage() {
               <button
                 type="submit"
                 disabled={saving}
-                className="inline-flex h-9 items-center gap-2 rounded-full bg-[#1a6df5] px-4.5 text-sm font-medium text-white shadow-xs transition hover:bg-[#1456cc] disabled:opacity-40"
+                className="inline-flex h-9 items-center gap-2 rounded-full bg-[#141418] px-4.5 text-sm font-medium text-white shadow-xs transition hover:bg-[#24242c] disabled:opacity-40"
               >
                 <Save className="h-3.5 w-3.5" />
                 {saving ? "Saving..." : "Save Changes"}

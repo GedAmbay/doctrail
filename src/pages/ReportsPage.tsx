@@ -140,7 +140,7 @@ export function ReportsPage({ onOpenDocument }: ReportsPageProps) {
                     onClick={() => applyPreset(p.id)}
                     className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
                       active
-                        ? "bg-[#1a6df5] text-white shadow-[0_2px_8px_rgba(26,109,245,0.35)]"
+                        ? "bg-[#141418] text-white shadow-xs"
                         : "text-[#757a88] hover:text-[#141418] dark:hover:text-white"
                     }`}
                   >
@@ -319,7 +319,7 @@ export function ReportsPage({ onOpenDocument }: ReportsPageProps) {
                       <td className="px-5 py-3 text-right text-xs text-[#757a88] tabular-nums">
                         <span className="inline-flex items-center gap-1.5">
                           {formatDateTime(doc.updatedAt)}
-                          <ChevronRight className="h-3.5 w-3.5 text-[#b4b7c2] transition-transform group-hover:translate-x-0.5 group-hover:text-[#1a6df5]" />
+                          <ChevronRight className="h-3.5 w-3.5 text-[#b4b7c2] transition-transform group-hover:translate-x-0.5 group-hover:text-[#141418]" />
                         </span>
                       </td>
                     </tr>
@@ -354,7 +354,7 @@ export function ReportsPage({ onOpenDocument }: ReportsPageProps) {
                   onClick={() => setMovementFilter(type)}
                   className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
                     active
-                      ? "bg-[#1a6df5] text-white shadow-[0_2px_8px_rgba(26,109,245,0.3)]"
+                      ? "bg-[#141418] text-white shadow-xs"
                       : "text-[#757a88] hover:text-[#141418] dark:hover:text-white"
                   }`}
                 >
@@ -433,7 +433,7 @@ export function ReportsPage({ onOpenDocument }: ReportsPageProps) {
                           <span className="font-medium text-[#141418]">
                             {actorName}
                           </span>
-                          <ChevronRight className="h-3.5 w-3.5 text-[#b4b7c2] transition-transform group-hover:translate-x-0.5 group-hover:text-[#1a6df5]" />
+                          <ChevronRight className="h-3.5 w-3.5 text-[#b4b7c2] transition-transform group-hover:translate-x-0.5 group-hover:text-[#141418]" />
                         </span>
                       </td>
                     </tr>

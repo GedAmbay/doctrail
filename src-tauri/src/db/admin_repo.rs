@@ -60,9 +60,14 @@ pub struct CreateLocationInput {
 }
 
 pub fn hash_password(plain: &str) -> Result<String, DbError> {
-    if plain.len() < 6 {
+    let has_upper = plain.chars().any(|c| c.is_ascii_uppercase());
+    let has_lower = plain.chars().any(|c| c.is_ascii_lowercase());
+    let has_digit = plain.chars().any(|c| c.is_ascii_digit());
+    let has_symbol = plain.chars().any(|c| !c.is_ascii_alphanumeric());
+
+    if plain.len() < 8 || !has_upper || !has_lower || !has_digit || !has_symbol {
         return Err(DbError::Validation(
-            "Password must be at least 6 characters long.".to_string(),
+            "Password must be at least 8 characters and include uppercase, lowercase, a number, and a symbol.".to_string(),
         ));
     }
     let salt = SaltString::encode_b64(Uuid::new_v4().as_bytes())
@@ -83,7 +88,7 @@ pub fn verify_password(plain: &str, hash: &str) -> bool {
 }
 
 pub fn create_user(conn: &mut Connection, input: CreateUserInput) -> Result<User, DbError> {
-    let username = input.username.trim().to_lowercase();
+    let username = input.username.trim().to_string();
     let full_name = input.full_name.trim().to_string();
     let role = match input.role.trim().to_lowercase().as_str() {
         "admin" => "admin",
@@ -212,7 +217,7 @@ pub fn authenticate_user(
     username: &str,
     password: &str,
 ) -> Result<User, DbError> {
-    let uname = username.trim().to_lowercase();
+    let uname = username.trim();
     let row: (String, String, String, String, String, i32, String, String) = conn
         .query_row(
             "SELECT id, username, full_name, role, password_hash, is_active, created_at, updated_at
@@ -254,6 +259,28 @@ pub fn authenticate_user(
         created_at: row.6,
         updated_at: row.7,
     })
+}
+
+pub fn has_any_users(conn: &Connection) -> Result<bool, DbError> {
+    let count: i64 = conn.query_row("SELECT COUNT(*) FROM users", [], |r| r.get(0))?;
+    Ok(count > 0)
+}
+
+pub fn authenticate_and_audit(
+    conn: &mut Connection,
+    username: &str,
+    password: &str,
+) -> Result<User, DbError> {
+    let user = authenticate_user(conn, username, password)?;
+    let _ = append_audit_log(
+        conn,
+        "user",
+        &user.id,
+        "login",
+        &user.full_name,
+        Some(&format!("Signed in as '{}' ({})", user.username, user.role)),
+    );
+    Ok(user)
 }
 
 pub fn list_audit_logs(conn: &Connection, limit: i64) -> Result<Vec<AuditLog>, DbError> {

@@ -165,7 +165,7 @@ export function TrackingSlipPrintingPage({
         type="button"
         disabled={selectedIds.length === 0}
         onClick={() => void handlePrint()}
-        className="inline-flex h-9 items-center gap-2 rounded-full bg-[#1a6df5] px-5 text-sm font-medium text-white shadow-xs transition hover:bg-[#1456cc] disabled:opacity-40"
+        className="inline-flex h-9 items-center gap-2 rounded-full bg-[#141418] px-5 text-sm font-medium text-white shadow-xs transition hover:bg-[#24242c] disabled:opacity-40"
       >
         <Printer className="h-4 w-4" />
         Print{selectedIds.length > 1 ? ` (${selectedIds.length})` : ""}
@@ -188,7 +188,7 @@ export function TrackingSlipPrintingPage({
                 <button
                   type="button"
                   onClick={() => setSelectedIds([])}
-                  className="text-xs font-medium text-[#1a6df5] hover:underline"
+                  className="text-xs font-medium text-[#525560] hover:text-[#141418] hover:underline"
                 >
                   Clear
                 </button>
@@ -223,7 +223,7 @@ export function TrackingSlipPrintingPage({
                       }`}
                   >
                     {checked ? (
-                      <CheckSquare className="mt-0.5 h-4 w-4 shrink-0 text-[#1a6df5]" />
+                      <CheckSquare className="mt-0.5 h-4 w-4 shrink-0 text-[#141418]" />
                     ) : (
                       <Square className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
                     )}

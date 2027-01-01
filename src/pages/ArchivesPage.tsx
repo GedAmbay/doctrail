@@ -89,7 +89,7 @@ export function ArchivesPage({ onOpenDocument }: ArchivesPageProps) {
               onClick={() => setSelectedYear(y.controlYear)}
               className={`rounded-lg border px-4 py-3.5 text-left transition ${
                 active
-                  ? "border-[#1a6df5] bg-white ring-1 ring-[#1a6df5]/30"
+                  ? "border-[#141418] bg-white ring-1 ring-[#141418]/20 dark:border-[#f1f3f7]"
                   : "border-slate-200/90 bg-white hover:border-slate-300"
               }`}
             >

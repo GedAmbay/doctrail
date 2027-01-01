@@ -54,6 +54,12 @@
     border-color: #1a6df5;
     box-shadow: 0 0 0 3px rgba(26, 109, 245, 0.14);
   }
+
+  /* Hide native Edge / WebView2 password reveal button so custom toggle doesn't duplicate it */
+  input[type="password"]::-ms-reveal,
+  input[type="password"]::-ms-clear {
+    display: none;
+  }
 }
 
 .tabular-nums {
@@ -133,6 +139,86 @@
 
 .animate-scan-beam {
   animation: scan-beam 2.2s ease-in-out infinite;
+}
+
+@keyframes dt-logo-float {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(-4px) scale(1.03);
+  }
+}
+
+@keyframes dt-glow-breathe {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(0.95);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(1.1);
+  }
+}
+
+@keyframes dt-laser-sweep {
+  0%,
+  100% {
+    transform: translateY(12px);
+    opacity: 0.78;
+  }
+  50% {
+    transform: translateY(112px);
+    opacity: 1;
+  }
+}
+
+@keyframes dt-progress-fill {
+  0% {
+    transform: scaleX(0);
+  }
+  55% {
+    transform: scaleX(0.68);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes dt-progress-fill-fast {
+  0% {
+    transform: scaleX(0);
+  }
+  60% {
+    transform: scaleX(0.72);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+.animate-dt-logo-float {
+  animation: dt-logo-float 3s ease-in-out infinite;
+}
+
+.animate-dt-glow-breathe {
+  animation: dt-glow-breathe 3s ease-in-out infinite;
+}
+
+.animate-dt-laser-sweep {
+  animation: dt-laser-sweep 2.1s ease-in-out infinite;
+}
+
+.animate-dt-progress-fill {
+  transform-origin: left center;
+  animation: dt-progress-fill 2.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-dt-progress-fill-fast {
+  transform-origin: left center;
+  animation: dt-progress-fill-fast 1.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 ::-webkit-scrollbar {
@@ -226,6 +312,11 @@ html.dark .doctrail-sidebar-light .sidebar-utility-btn {
 html.dark .doctrail-sidebar-light .sidebar-utility-btn:hover {
   background-color: #edf0f7;
   color: #141418;
+}
+
+html.dark .doctrail-sidebar-light .sidebar-user-card {
+  background-color: #eef1f8;
+  border-color: #e2e6f0;
 }
 
 html.dark .doctrail-sidebar-light .sidebar-scroll::-webkit-scrollbar-thumb {

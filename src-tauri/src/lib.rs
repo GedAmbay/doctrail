@@ -6,9 +6,10 @@ pub mod validation;
 
 use commands::admin::{
     add_bac_staff, create_app_location, create_manual_backup, create_user, delete_app_location,
-    get_auto_backup_enabled, get_backups_directory, get_reports_summary, list_app_locations,
-    list_audit_logs, list_bac_staff, list_backups, list_users, remove_bac_staff,
-    reset_user_password, restore_from_backup, set_auto_backup_enabled, toggle_user_active,
+    get_auto_backup_enabled, get_backups_directory, get_reports_summary, has_any_users,
+    list_app_locations, list_audit_logs, list_bac_staff, list_backups, list_users, login_user,
+    remove_bac_staff, reset_user_password, restore_from_backup, set_auto_backup_enabled,
+    toggle_user_active,
 };
 use commands::documents::{
     find_document_by_barcode, get_dashboard_summary, get_document_detail, list_archive_years,
@@ -72,6 +73,8 @@ pub fn run() {
             list_sync_logs,
             open_spreadsheet_in_browser,
             get_reports_summary,
+            has_any_users,
+            login_user,
             list_users,
             create_user,
             toggle_user_active,

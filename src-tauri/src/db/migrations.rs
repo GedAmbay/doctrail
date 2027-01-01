@@ -284,6 +284,14 @@ fn seed_essential_defaults(conn: &mut Connection) -> Result<(), DbError> {
         )?;
     }
 
+    // Restore original capitalization for accounts created before case-sensitive usernames
+    tx.execute(
+        "UPDATE users
+         SET username = full_name
+         WHERE username = LOWER(full_name) AND username != full_name",
+        [],
+    )?;
+
     tx.commit()?;
     Ok(())
 }

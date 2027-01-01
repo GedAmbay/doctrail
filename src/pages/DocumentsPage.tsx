@@ -412,9 +412,9 @@ export function DocumentsPage({
                 <button
                   type="button"
                   onClick={() => onOpenDocument(selectedDoc.id)}
-                  className="inline-flex items-center gap-2 rounded-full border border-[#e6e8ee] bg-white py-1.5 pl-1.5 pr-4 text-sm font-medium text-[#1a6df5] shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition hover:border-[#bfdbfe] hover:bg-[#eff6ff]"
+                  className="inline-flex items-center gap-2 rounded-full border border-[#e6e8ee] bg-white py-1.5 pl-1.5 pr-4 text-sm font-medium text-[#141418] shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition hover:border-[#cfd4df] hover:bg-[#f7f8fa]"
                 >
-                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#1a6df5] text-white">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#141418] text-white">
                     <ArrowRight className="h-3.5 w-3.5" />
                   </span>
                   Open
