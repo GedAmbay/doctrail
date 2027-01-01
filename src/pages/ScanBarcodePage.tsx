@@ -29,10 +29,10 @@ function AnimatedBarcodeGraphic() {
   return (
     <div className="relative flex h-24 w-44 items-center justify-center">
       {/* Subtle corner viewfinder brackets */}
-      <span className="absolute top-0 left-0 h-4 w-4 rounded-tl-lg border-t-2 border-l-2 border-[#c8cdd8]" />
-      <span className="absolute top-0 right-0 h-4 w-4 rounded-tr-lg border-t-2 border-r-2 border-[#c8cdd8]" />
-      <span className="absolute bottom-0 left-0 h-4 w-4 rounded-bl-lg border-b-2 border-l-2 border-[#c8cdd8]" />
-      <span className="absolute right-0 bottom-0 h-4 w-4 rounded-br-lg border-r-2 border-b-2 border-[#c8cdd8]" />
+      <span className="absolute top-0 left-0 h-4 w-4 rounded-tl-lg border-t-2 border-l-2 border-[#c8cdd8] dark:border-[#3d4254]" />
+      <span className="absolute top-0 right-0 h-4 w-4 rounded-tr-lg border-t-2 border-r-2 border-[#c8cdd8] dark:border-[#3d4254]" />
+      <span className="absolute bottom-0 left-0 h-4 w-4 rounded-bl-lg border-b-2 border-l-2 border-[#c8cdd8] dark:border-[#3d4254]" />
+      <span className="absolute right-0 bottom-0 h-4 w-4 rounded-br-lg border-r-2 border-b-2 border-[#c8cdd8] dark:border-[#3d4254]" />
 
       {/* Minimalist barcode SVG */}
       <svg
@@ -50,7 +50,7 @@ function AnimatedBarcodeGraphic() {
             width={b.w}
             height="38"
             rx="0.75"
-            fill="#2c303a"
+            className="fill-[#2c303a] dark:fill-[#d6dae4]"
           />
         ))}
       </svg>
@@ -74,16 +74,6 @@ export function ScanBarcodePage({ onOpenDocument }: ScanBarcodePageProps) {
   const [notFoundCode, setNotFoundCode] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const refocusScanner = useCallback(() => {
-    requestAnimationFrame(() => {
-      inputRef.current?.focus();
-    });
-  }, []);
-
-  useEffect(() => {
-    inputRef.current?.focus();
-  }, []);
-
   const lookupCode = useCallback(
     async (rawInput: string) => {
       if (autoSubmitTimerRef.current !== null) {
@@ -93,7 +83,6 @@ export function ScanBarcodePage({ onOpenDocument }: ScanBarcodePageProps) {
 
       const raw = rawInput.replace(/[\r\n\t]/g, "").trim();
       if (!raw) {
-        refocusScanner();
         return;
       }
 
@@ -103,7 +92,6 @@ export function ScanBarcodePage({ onOpenDocument }: ScanBarcodePageProps) {
         now - lastScanRef.current.at < 700
       ) {
         setScanInput("");
-        refocusScanner();
         return;
       }
       lastScanRef.current = { value: raw, at: now };
@@ -124,10 +112,9 @@ export function ScanBarcodePage({ onOpenDocument }: ScanBarcodePageProps) {
         setError(err instanceof Error ? err.message : String(err));
       } finally {
         setSearching(false);
-        refocusScanner();
       }
     },
-    [onOpenDocument, refocusScanner]
+    [onOpenDocument]
   );
 
   useEffect(() => {
@@ -217,7 +204,6 @@ export function ScanBarcodePage({ onOpenDocument }: ScanBarcodePageProps) {
             <input
               ref={inputRef}
               type="text"
-              autoFocus
               autoComplete="off"
               value={scanInput}
               onChange={(e) => setScanInput(e.target.value)}

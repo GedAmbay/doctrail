@@ -1,5 +1,11 @@
 import { useEffect, useState } from "react";
-import { ArrowRight, Printer, ScanBarcode } from "lucide-react";
+import {
+  ArrowDownLeft,
+  ArrowRight,
+  ArrowUpRight,
+  Clock,
+  FileText,
+} from "lucide-react";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { formatDateTime, getDashboardSummary } from "@/services/documents";
@@ -9,21 +15,6 @@ import type { NavSectionId } from "@/types/navigation";
 interface DashboardPageProps {
   onNavigate: (section: NavSectionId, statusFilter?: string) => void;
   onOpenDocument: (documentId: string) => void;
-}
-
-function getGreeting(): string {
-  const hour = new Date().getHours();
-  if (hour < 12) return "Good morning";
-  if (hour < 18) return "Good afternoon";
-  return "Good evening";
-}
-
-function getTodayLabel(): string {
-  return new Date().toLocaleDateString("en-PH", {
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-  });
 }
 
 function formatDaysOut(updatedAt: string): { label: string; overdue: boolean } {
@@ -69,79 +60,58 @@ export function DashboardPage({
       value: summary?.totalDocuments ?? null,
       accent: "text-[#141418]",
       filter: "",
+      icon: FileText,
     },
     {
       label: "Released",
       value: summary?.currentlyOut ?? null,
       accent: "text-[#e39a3b]",
       filter: "out",
+      icon: ArrowUpRight,
     },
     {
       label: "Received",
       value: summary?.receivedReturned ?? null,
       accent: "text-[#28b473]",
       filter: "in",
+      icon: ArrowDownLeft,
     },
     {
       label: "Pending",
       value: summary?.pendingInProcess ?? null,
       accent: "text-[#1a6df5]",
       filter: "pending",
+      icon: Clock,
     },
   ];
 
   return (
     <div className="space-y-5">
-      {/* Top Bar: Time-of-day Greeting + Quick Actions */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="text-[15px] font-semibold text-[#141418]">
-            {getGreeting()}
-          </p>
-          <p className="text-xs text-[#757a88]">{getTodayLabel()}</p>
-        </div>
-
-        <div className="flex items-center gap-2.5">
-          <button
-            type="button"
-            onClick={() => onNavigate("tracking-slip-printing")}
-            className="inline-flex h-10 items-center gap-2 rounded-full border border-[#e6e8ee] bg-white px-4 text-sm font-medium text-[#525560] shadow-[0_1px_2px_rgba(0,0,0,0.02)] transition hover:bg-[#f7f8fa]"
-          >
-            <Printer className="h-4 w-4 text-[#8c909c]" />
-            Print Slip
-          </button>
-          <button
-            type="button"
-            onClick={() => onNavigate("scan-barcode")}
-            className="inline-flex h-10 items-center gap-2 rounded-full border border-[#e6e8ee] bg-white py-1.5 pl-2 pr-4 text-sm font-medium text-[#1a6df5] shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition hover:border-[#bfdbfe] hover:bg-[#eff6ff]"
-          >
-            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#1a6df5] text-white">
-              <ScanBarcode className="h-3.5 w-3.5" />
-            </span>
-            Scan Barcode
-          </button>
-        </div>
-      </div>
-
       {/* Clickable Stat Cards */}
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-        {metrics.map((m) => (
-          <button
-            key={m.label}
-            type="button"
-            onClick={() => onNavigate("documents", m.filter)}
-            className="group rounded-2xl border border-[#eceef2] bg-white px-5 py-4.5 text-left shadow-[0_1px_2px_rgba(16,24,40,0.03)] transition hover:border-[#d5dae3] hover:shadow-[0_4px_12px_rgba(16,24,40,0.05)]"
-          >
-            <p className="text-sm font-medium text-[#757a88] group-hover:text-[#525560]">
-              {m.label}
-            </p>
-            <p
-              className={`mt-2 text-3xl font-bold tracking-tight tabular-nums ${m.accent}`}
+        {metrics.map((m) => {
+          const Icon = m.icon;
+          return (
+            <button
+              key={m.label}
+              type="button"
+              onClick={() => onNavigate("documents", m.filter)}
+              className="group rounded-2xl border border-[#eceef2] bg-white px-5 py-4.5 text-left shadow-[0_1px_2px_rgba(16,24,40,0.03)] transition hover:border-[#d5dae3] hover:shadow-[0_4px_12px_rgba(16,24,40,0.05)]"
             >
-              {m.value !== null ? m.value : "—"}
-            </p>
-          </button>
-        ))}
+              <div className="flex items-center justify-between">
+                <p className="text-sm font-medium text-[#757a88] group-hover:text-[#525560]">
+                  {m.label}
+                </p>
+                <Icon className="h-4 w-4 text-[#b4b7c2] transition-colors group-hover:text-[#757a88]" />
+              </div>
+              <p
+                className={`mt-2.5 text-3xl font-bold tracking-tight tabular-nums ${m.accent}`}
+              >
+                {m.value !== null ? m.value : "—"}
+              </p>
+            </button>
+          );
+        })}
       </div>
 
       {/* Operational Lists */}
@@ -168,30 +138,32 @@ export function DashboardPage({
             ) : (
               summary.documentsOutside.map((doc) => {
                 const elapsed = formatDaysOut(doc.updatedAt);
+                const title =
+                  doc.particulars?.trim() ||
+                  doc.requestingOffice?.trim() ||
+                  `PR ${doc.prNumber}`;
                 return (
                   <div
                     key={doc.id}
                     onClick={() => onOpenDocument(doc.id)}
-                    className="flex cursor-pointer items-center justify-between px-5 py-3.5 text-sm transition-colors hover:bg-[#f9fafb]"
+                    className="flex cursor-pointer items-center justify-between gap-3 px-5 py-3.5 text-sm transition-colors hover:bg-[#f9fafb]"
                   >
                     <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="font-mono text-xs font-semibold text-[#141418] tabular-nums">
+                      <p className="truncate font-medium text-[#141418]">
+                        {title}
+                      </p>
+                      <p className="mt-0.5 truncate text-xs text-[#8c909c]">
+                        <span className="font-mono tabular-nums">
                           {doc.prNumber}
                         </span>
-                        <span className="truncate font-medium text-[#525560]">
-                          {doc.currentLocationName || "External Office"}
-                        </span>
-                      </div>
-                      {doc.currentHolderName && (
-                        <p className="mt-0.5 truncate text-xs text-[#8c909c]">
-                          {doc.currentHolderName}
-                        </p>
-                      )}
+                        {` · ${doc.currentLocationName || "External Office"}`}
+                      </p>
                     </div>
                     <span
-                      className={`ml-3 shrink-0 text-xs font-medium tabular-nums ${
-                        elapsed.overdue ? "text-amber-700" : "text-[#8c909c]"
+                      className={`shrink-0 text-xs font-medium tabular-nums ${
+                        elapsed.overdue
+                          ? "rounded-full bg-amber-50 px-2.5 py-0.5 text-amber-700"
+                          : "text-[#8c909c]"
                       }`}
                     >
                       {elapsed.label}
@@ -231,7 +203,7 @@ export function DashboardPage({
                   <div
                     key={doc.id}
                     onClick={() => onOpenDocument(doc.id)}
-                    className="flex cursor-pointer items-center justify-between px-5 py-3.5 text-sm transition-colors hover:bg-[#f9fafb]"
+                    className="flex cursor-pointer items-center justify-between gap-3 px-5 py-3.5 text-sm transition-colors hover:bg-[#f9fafb]"
                   >
                     <div className="min-w-0">
                       {hasDetails ? (
@@ -259,9 +231,9 @@ export function DashboardPage({
                         </>
                       )}
                     </div>
-                    <span className="ml-3 shrink-0 text-xs text-[#757a88] tabular-nums">
-                      {formatDateTime(doc.createdAt)}
-                    </span>
+                    <div className="shrink-0">
+                      <StatusBadge status={doc.status} />
+                    </div>
                   </div>
                 );
               })
@@ -291,26 +263,35 @@ export function DashboardPage({
               No movements yet
             </p>
           ) : (
-            summary.recentMovements.map((m) => (
-              <div
-                key={m.id}
-                onClick={() => onOpenDocument(m.documentId)}
-                className="flex cursor-pointer items-center justify-between px-5 py-3.5 text-sm transition-colors hover:bg-[#f9fafb]"
-              >
-                <div className="flex min-w-0 items-center gap-3.5">
-                  <StatusBadge status={m.movementType} />
-                  <span className="font-mono font-medium text-[#141418] tabular-nums">
-                    {m.prNumber}
-                  </span>
-                  <span className="truncate text-[#6b7080]">
-                    {m.origin} → {m.destination}
+            summary.recentMovements.map((m) => {
+              const route =
+                m.movementType === "IN"
+                  ? `${m.destination} → ${m.origin}`
+                  : `${m.origin} → ${m.destination}`;
+              return (
+                <div
+                  key={m.id}
+                  onClick={() => onOpenDocument(m.documentId)}
+                  className="flex cursor-pointer items-center justify-between gap-3 px-5 py-3.5 text-sm transition-colors hover:bg-[#f9fafb]"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <StatusBadge status={m.movementType} />
+                    <span className="shrink-0 font-mono font-medium text-[#141418] tabular-nums">
+                      {m.prNumber}
+                    </span>
+                    <span className="truncate text-[#525560]">{route}</span>
+                    {m.remarks && (
+                      <span className="hidden truncate text-xs text-[#8c909c] md:inline">
+                        · {m.remarks}
+                      </span>
+                    )}
+                  </div>
+                  <span className="shrink-0 text-xs text-[#757a88] tabular-nums">
+                    {formatDateTime(m.createdAt)}
                   </span>
                 </div>
-                <span className="ml-3 shrink-0 text-xs text-[#757a88] tabular-nums">
-                  {formatDateTime(m.createdAt)}
-                </span>
-              </div>
-            ))
+              );
+            })
           )}
         </div>
       </Card>

@@ -111,6 +111,20 @@ export async function syncAllActiveSources(): Promise<AutoSyncSummary | null> {
   return invoke<AutoSyncSummary>("sync_all_active_sources");
 }
 
+export async function openSpreadsheetInBrowser(
+  spreadsheetId: string
+): Promise<void> {
+  if (!isTauriRuntime()) {
+    window.open(
+      `https://docs.google.com/spreadsheets/d/${spreadsheetId}/edit`,
+      "_blank",
+      "noopener,noreferrer"
+    );
+    return;
+  }
+  await invoke("open_spreadsheet_in_browser", { spreadsheetId });
+}
+
 export async function listPendingChangeReviews(): Promise<
   SyncChangeReviewItem[]
 > {

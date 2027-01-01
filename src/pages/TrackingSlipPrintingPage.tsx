@@ -201,7 +201,7 @@ export function TrackingSlipPrintingPage({
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Filter PR number or office..."
+                placeholder="Search..."
                 className="w-full rounded-md border border-slate-200 bg-white py-1.5 pr-3 pl-8 text-sm"
               />
             </div>

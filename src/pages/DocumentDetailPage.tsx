@@ -3,6 +3,7 @@ import { ArrowLeft, Ban, Printer } from "lucide-react";
 import { Card, CardContent, CardHeader } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { FloatingCombobox, FloatingInput } from "@/components/ui/FloatingField";
 import {
   formatCurrency,
   formatDateTime,
@@ -10,7 +11,13 @@ import {
   recordMovement,
   voidMovement,
 } from "@/services/documents";
-import { listAppLocations } from "@/services/admin";
+import {
+  addBacStaff,
+  createAppLocation,
+  listAppLocations,
+  listBacStaff,
+} from "@/services/admin";
+import { getTrackingSlipSettings } from "@/services/printing";
 import type { DocumentDetail } from "@/types/documents";
 import type { LocationRecord } from "@/types/admin";
 
@@ -20,6 +27,30 @@ interface DocumentDetailPageProps {
   onOpenPrintSlip: (documentId: string) => void;
 }
 
+const OUT_REMARKS = [
+  "For Signatory of Acceptance",
+  "For Budget Verification / Appropriation",
+  "For Mayor's Signature / Approval",
+  "For BAC Resolution / Signature",
+  "Sent Hard Copy of RFQ",
+  "For Purchase Order (PO) Preparation",
+  "For NOA / NTP",
+  "For Inspection & Delivery",
+  "For Payment / Disbursement",
+  "Returned for Revision / Compliance",
+];
+
+const IN_REMARKS = [
+  "Accomplished",
+  "Signed / Approved",
+  "Returned Unsigned",
+  "Returned for Revision / Compliance",
+  "Incomplete Supporting Documents",
+  "Returned Signed RFQ / Quotation",
+  "Returned — No Quotation / Declined",
+  "Pending Signatory Availability",
+];
+
 export function DocumentDetailPage({
   documentId,
   onBack,
@@ -27,14 +58,17 @@ export function DocumentDetailPage({
 }: DocumentDetailPageProps) {
   const [detail, setDetail] = useState<DocumentDetail | null>(null);
   const [locations, setLocations] = useState<LocationRecord[]>([]);
+  const [staffList, setStaffList] = useState<string[]>([]);
+  const [officeOrigin, setOfficeOrigin] = useState(
+    "Bids and Awards Committee (BAC) Office"
+  );
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   // Movement form state
   const [movementType, setMovementType] = useState<"IN" | "OUT">("OUT");
-  const [origin, setOrigin] = useState("BAC Office");
   const [destination, setDestination] = useState("");
-  const [releasedBy, setReleasedBy] = useState("BAC Staff");
+  const [releasedBy, setReleasedBy] = useState("");
   const [receivedBy, setReceivedBy] = useState("");
   const [remarks, setRemarks] = useState("");
   const [savingMovement, setSavingMovement] = useState(false);
@@ -46,14 +80,42 @@ export function DocumentDetailPage({
   const [voidActor, setVoidActor] = useState("BAC Administrator");
   const [voiding, setVoiding] = useState(false);
 
+  const loadLocationsAndStaff = useCallback(async () => {
+    try {
+      const [list, staff] = await Promise.all([
+        listAppLocations(),
+        listBacStaff(),
+      ]);
+      setLocations(list);
+      setStaffList(staff);
+    } catch {
+      // Handled gracefully
+    }
+  }, []);
+
   const loadDetail = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const data = await getDocumentDetail(documentId);
+      const [data, slipSettings] = await Promise.all([
+        getDocumentDetail(documentId),
+        getTrackingSlipSettings(),
+      ]);
       setDetail(data);
-      setOrigin(data.document.currentLocationName || "BAC Office");
-      setMovementType(data.document.status === "out" ? "IN" : "OUT");
+      const resolvedOrigin = slipSettings.officeName.trim() || officeOrigin;
+      if (slipSettings.officeName.trim()) {
+        setOfficeOrigin(slipSettings.officeName.trim());
+      }
+      const nextType = data.document.status === "out" ? "IN" : "OUT";
+      setMovementType(nextType);
+      if (
+        nextType === "IN" &&
+        data.document.currentLocationName &&
+        data.document.currentLocationName.toLowerCase() !==
+          resolvedOrigin.toLowerCase()
+      ) {
+        setDestination(data.document.currentLocationName);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -63,35 +125,128 @@ export function DocumentDetailPage({
 
   useEffect(() => {
     void loadDetail();
-  }, [loadDetail]);
-
-  useEffect(() => {
-    listAppLocations()
-      .then(setLocations)
-      .catch(() => {});
-  }, []);
+    void loadLocationsAndStaff();
+  }, [loadDetail, loadLocationsAndStaff]);
 
   const handleRecordMovement = async (e: React.FormEvent) => {
     e.preventDefault();
     setSavingMovement(true);
     setMovementError(null);
+
     try {
+      const resolvedDestination = destination.trim();
+
+      if (!resolvedDestination) {
+        setMovementError("Please select or enter a destination office/supplier.");
+        setSavingMovement(false);
+        return;
+      }
+
+      const resolvedReleasedBy = releasedBy.trim();
+      const resolvedReceivedBy = receivedBy.trim();
+
+      if (movementType === "OUT" && !resolvedReleasedBy) {
+        setMovementError("Released By is required when recording an OUT movement.");
+        setSavingMovement(false);
+        return;
+      }
+
+      if (movementType === "IN" && !resolvedReceivedBy) {
+        setMovementError("Received By is required when recording an IN movement.");
+        setSavingMovement(false);
+        return;
+      }
+
+      const rawRemarks = remarks.trim();
+      if (movementType === "OUT" && !rawRemarks) {
+        setMovementError(
+          "Action / Remarks is required when releasing a document."
+        );
+        setSavingMovement(false);
+        return;
+      }
+
+      // Automatically save new office/supplier to Offices & Destinations if not already listed
+      const destExists = locations.some(
+        (l) => l.name.toLowerCase() === resolvedDestination.toLowerCase()
+      );
+      if (!destExists) {
+        try {
+          await createAppLocation({
+            name: resolvedDestination,
+            locationType: "destination",
+          });
+        } catch {
+          // Non-blocking
+        }
+      }
+
+      // Automatically save new BAC staff name to Settings -> BAC Staff
+      if (movementType === "OUT" && resolvedReleasedBy) {
+        const staffExists = staffList.some(
+          (s) => s.toLowerCase() === resolvedReleasedBy.toLowerCase()
+        );
+        if (!staffExists) {
+          try {
+            await addBacStaff(resolvedReleasedBy);
+          } catch {
+            // Non-blocking
+          }
+        }
+      }
+      if (movementType === "IN" && resolvedReceivedBy) {
+        const staffExists = staffList.some(
+          (s) => s.toLowerCase() === resolvedReceivedBy.toLowerCase()
+        );
+        if (!staffExists) {
+          try {
+            await addBacStaff(resolvedReceivedBy);
+          } catch {
+            // Non-blocking
+          }
+        }
+      }
+      await loadLocationsAndStaff();
+
+      const latestOutRemark = detail?.movements.find(
+        (m) => !m.isVoided && m.movementType === "OUT"
+      )?.remarks;
+
+      const resolvedRemarks =
+        movementType === "IN" && !rawRemarks
+          ? latestOutRemark
+            ? `Accomplished — ${latestOutRemark}`
+            : "Accomplished"
+          : rawRemarks;
+
       const updated = await recordMovement({
         documentId,
         movementType,
-        origin,
-        destination,
-        releasedBy,
-        receivedBy,
-        remarks: remarks || undefined,
-        recordedBy: releasedBy || "BAC Staff",
+        origin: officeOrigin,
+        destination: resolvedDestination,
+        releasedBy: resolvedReleasedBy,
+        receivedBy: resolvedReceivedBy,
+        remarks: resolvedRemarks || undefined,
+        recordedBy:
+          movementType === "OUT"
+            ? resolvedReleasedBy || "BAC Staff"
+            : resolvedReceivedBy || "BAC Staff",
       });
+
       setDetail(updated);
-      setOrigin(updated.document.currentLocationName || "BAC Office");
-      setDestination("");
+      const nextType = updated.document.status === "out" ? "IN" : "OUT";
+      setMovementType(nextType);
+      setDestination(
+        nextType === "IN" &&
+          updated.document.currentLocationName &&
+          updated.document.currentLocationName.toLowerCase() !==
+            officeOrigin.toLowerCase()
+          ? updated.document.currentLocationName
+          : ""
+      );
+      setReleasedBy("");
       setReceivedBy("");
       setRemarks("");
-      setMovementType(updated.document.status === "out" ? "IN" : "OUT");
     } catch (err) {
       setMovementError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -121,7 +276,7 @@ export function DocumentDetailPage({
 
   if (loading) {
     return (
-      <div className="py-12 text-center text-sm text-slate-400">
+      <div className="py-12 text-center text-sm text-[#8c909c]">
         Loading document...
       </div>
     );
@@ -133,12 +288,12 @@ export function DocumentDetailPage({
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-slate-900"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-[#525560] hover:text-[#141418]"
         >
-          <ArrowLeft className="h-3.5 w-3.5" />
+          <ArrowLeft className="h-4 w-4" />
           Back to Documents
         </button>
-        <div className="rounded-md border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">
+        <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">
           {error ?? "Document not found."}
         </div>
       </div>
@@ -147,21 +302,30 @@ export function DocumentDetailPage({
 
   const { document: doc, movements } = detail;
 
+  // Exclude the default BAC Office from destination options if it matches origin
+  const destinationOptions = locations
+    .filter((loc) => loc.name.toLowerCase() !== officeOrigin.toLowerCase())
+    .map((loc) => loc.name);
+
+  const latestActiveMovement = movements.find(
+    (m) => !m.isVoided && (m.movementType === "IN" || m.movementType === "OUT")
+  );
+
   return (
     <div className="space-y-5">
-      {/* Header Bar */}
+      {/* Top Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[#e6e8ee] bg-white px-3.5 text-sm font-medium text-[#525560] hover:bg-[#f7f8fa]"
+            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#e6e8ee] bg-white px-3.5 text-sm font-medium text-[#525560] transition hover:bg-[#f7f8fa]"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             Back
           </button>
           <div className="flex items-center gap-2.5">
-            <h2 className="font-mono text-lg font-semibold text-slate-900 tabular-nums">
+            <h2 className="font-mono text-lg font-bold text-[#141418] tabular-nums">
               PR {doc.prNumber}
             </h2>
             <StatusBadge status={doc.status} />
@@ -180,85 +344,65 @@ export function DocumentDetailPage({
         </button>
       </div>
 
-      {/* Info + Current Custody */}
-      <div className="grid gap-5 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <h3 className="text-[15px] font-semibold text-slate-900">
+      {/* Document Information + Current Status */}
+      <div className="grid gap-5 lg:grid-cols-5">
+        <Card className="overflow-hidden lg:col-span-3">
+          <CardHeader className="bg-[#fafbfc]">
+            <h3 className="text-[15px] font-semibold text-[#141418]">
               Document Information
             </h3>
           </CardHeader>
-          <CardContent className="grid gap-4 text-sm sm:grid-cols-2">
+          <CardContent className="grid gap-5 p-5 text-sm sm:grid-cols-2">
             <div>
-              <p className="text-xs font-medium text-slate-400">
+              <p className="text-xs font-medium text-[#8c909c]">
                 End User / Requesting Office
               </p>
-              <p className="mt-1 text-sm font-medium text-slate-900">
+              <p className="mt-1 font-semibold text-[#141418]">
                 {doc.requestingOffice || "—"}
               </p>
             </div>
             <div>
-              <p className="text-xs font-medium text-slate-400">
-                ABC / Amount
-              </p>
-              <p className="mt-1 text-sm font-medium text-slate-900 tabular-nums">
+              <p className="text-xs font-medium text-[#8c909c]">ABC / Amount</p>
+              <p className="mt-1 font-semibold text-[#141418] tabular-nums">
                 {formatCurrency(doc.amount)}
               </p>
             </div>
-            <div className="sm:col-span-2">
-              <p className="text-xs font-medium text-slate-400">
+            <div className="sm:col-span-2 border-t border-[#f2f3f7] pt-4">
+              <p className="text-xs font-medium text-[#8c909c]">
                 Project Title / Particulars
               </p>
-              <p className="mt-1 text-sm text-slate-800">
+              <p className="mt-1 leading-relaxed text-[#141418]">
                 {doc.particulars || "—"}
-              </p>
-            </div>
-            <div>
-              <p className="text-xs font-medium text-slate-400">
-                Date Registered
-              </p>
-              <p className="mt-1 text-slate-700 tabular-nums">
-                {formatDateTime(doc.createdAt)}
-              </p>
-            </div>
-            <div>
-              <p className="text-xs font-medium text-slate-400">Source</p>
-              <p className="mt-1 text-slate-700">
-                {doc.sourceSheetId
-                  ? `Google Sheets · ${doc.sourceTabName ?? "Synced"} (${doc.sourceRowReference ?? "—"})`
-                  : "Manual Registration"}
               </p>
             </div>
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader>
-            <h3 className="text-[15px] font-semibold text-slate-900">
-              Current Custody
+        <Card className="overflow-hidden lg:col-span-2">
+          <CardHeader className="bg-[#fafbfc]">
+            <h3 className="text-[15px] font-semibold text-[#141418]">
+              Current Status
             </h3>
           </CardHeader>
-          <CardContent className="space-y-3.5 text-sm">
+          <CardContent className="grid gap-5 p-5 text-sm sm:grid-cols-2">
             <div>
-              <p className="text-xs font-medium text-slate-400">Location</p>
-              <p className="mt-0.5 text-sm font-medium text-slate-900">
+              <p className="text-xs font-medium text-[#8c909c]">Location</p>
+              <p className="mt-1 font-semibold text-[#141418]">
                 {doc.currentLocationName || "—"}
               </p>
             </div>
-            <div className="border-t border-slate-100 pt-3">
-              <p className="text-xs font-medium text-slate-400">
-                Current Holder
-              </p>
-              <p className="mt-0.5 text-sm font-medium text-slate-900">
-                {doc.currentHolderName || "—"}
+            <div>
+              <p className="text-xs font-medium text-[#8c909c]">Last Updated</p>
+              <p className="mt-1 font-medium text-[#525560] tabular-nums">
+                {formatDateTime(doc.updatedAt)}
               </p>
             </div>
-            <div className="border-t border-slate-100 pt-3">
-              <p className="text-xs font-medium text-slate-400">
-                Last Updated
+            <div className="sm:col-span-2 border-t border-[#f2f3f7] pt-4">
+              <p className="text-xs font-medium text-[#8c909c]">
+                Action / Remarks
               </p>
-              <p className="mt-0.5 text-slate-700 tabular-nums">
-                {formatDateTime(doc.updatedAt)}
+              <p className="mt-1 leading-relaxed text-[#141418]">
+                {latestActiveMovement?.remarks || "—"}
               </p>
             </div>
           </CardContent>
@@ -266,141 +410,135 @@ export function DocumentDetailPage({
       </div>
 
       {/* Record Movement Form */}
-      <Card>
-        <CardHeader>
-          <h3 className="text-[15px] font-semibold text-slate-900">
+      <Card className="overflow-visible">
+        <CardHeader className="flex flex-wrap items-center justify-between gap-2 rounded-t-2xl bg-[#fafbfc]">
+          <h3 className="text-[15px] font-semibold text-[#141418]">
             Record Movement
           </h3>
+          <div className="inline-flex rounded-full border border-[#e6e8ee] bg-white p-0.5">
+            <button
+              type="button"
+              onClick={() => {
+                setMovementType("OUT");
+                setRemarks("");
+                setMovementError(null);
+              }}
+              className={`h-8 rounded-full px-4 text-xs font-semibold transition ${movementType === "OUT"
+                  ? "bg-amber-500 text-white shadow-2xs"
+                  : "text-[#757a88] hover:text-[#141418]"
+                }`}
+            >
+              OUT · Release
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMovementType("IN");
+                setRemarks("");
+                setMovementError(null);
+              }}
+              className={`h-8 rounded-full px-4 text-xs font-semibold transition ${movementType === "IN"
+                  ? "bg-emerald-600 text-white shadow-2xs"
+                  : "text-[#757a88] hover:text-[#141418]"
+                }`}
+            >
+              IN · Receive
+            </button>
+          </div>
         </CardHeader>
-        <CardContent>
-          <form onSubmit={handleRecordMovement} className="space-y-4">
+
+        <CardContent className="p-5">
+          <form onSubmit={handleRecordMovement} className="space-y-5">
             {movementError && (
-              <div className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
+              <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-700">
                 {movementError}
               </div>
             )}
 
-            <div className="grid gap-3.5 sm:grid-cols-3">
-              <div>
-                <label className="block text-sm font-medium text-slate-700">
-                  Movement Type
-                </label>
-                <div className="mt-1 grid grid-cols-2 rounded-md border border-slate-200 bg-slate-50 p-0.5">
-                  <button
-                    type="button"
-                    onClick={() => setMovementType("OUT")}
-                    className={`h-8 rounded text-sm font-medium transition ${
-                      movementType === "OUT"
-                        ? "bg-white text-amber-800 shadow-2xs ring-1 ring-slate-200"
-                        : "text-slate-500 hover:text-slate-800"
-                    }`}
-                  >
-                    OUT · Release
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setMovementType("IN")}
-                    className={`h-8 rounded text-sm font-medium transition ${
-                      movementType === "IN"
-                        ? "bg-white text-emerald-700 shadow-2xs ring-1 ring-slate-200"
-                        : "text-slate-500 hover:text-slate-800"
-                    }`}
-                  >
-                    IN · Receive
-                  </button>
-                </div>
-              </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <FloatingCombobox
+                label={
+                  movementType === "OUT"
+                    ? "Destination Office / Supplier"
+                    : "Returned From Office / Supplier"
+                }
+                value={destination}
+                onChange={setDestination}
+                options={destinationOptions}
+                required
+                allowCreate
+                createHint="Saves to Offices"
+                emptyMessage="Type to add a new office or supplier"
+              />
 
-              <div>
-                <label className="block text-sm font-medium text-slate-700">
-                  Origin *
-                </label>
-                <input
-                  type="text"
-                  required
-                  list="doctrail-offices-list"
-                  value={origin}
-                  onChange={(e) => setOrigin(e.target.value)}
-                  className="mt-1 h-10 w-full rounded-md border border-slate-200 px-3 text-sm"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-slate-700">
-                  Destination *
-                </label>
-                <input
-                  type="text"
-                  required
-                  list="doctrail-offices-list"
-                  value={destination}
-                  onChange={(e) => setDestination(e.target.value)}
-                  placeholder={
-                    movementType === "IN"
-                      ? "BAC Office"
-                      : "e.g. Budget Office / Mayor's Office"
-                  }
-                  className="mt-1 h-10 w-full rounded-md border border-slate-200 px-3 text-sm"
-                />
-                <datalist id="doctrail-offices-list">
-                  {locations.map((loc) => (
-                    <option key={loc.id} value={loc.name} />
-                  ))}
-                </datalist>
-              </div>
+              <FloatingCombobox
+                label="Action / Remarks"
+                value={remarks}
+                onChange={setRemarks}
+                options={movementType === "OUT" ? OUT_REMARKS : IN_REMARKS}
+                required={movementType === "OUT"}
+                optionalHint={movementType === "IN"}
+                emptyMessage={
+                  movementType === "OUT"
+                    ? "Type custom release action or remarks"
+                    : "Leave blank for Accomplished, or type custom remarks"
+                }
+              />
             </div>
 
-            <div className="grid gap-3.5 sm:grid-cols-3">
-              <div>
-                <label className="block text-sm font-medium text-slate-700">
-                  Released By *
-                </label>
-                <input
-                  type="text"
-                  required
+            <div className="grid gap-4 sm:grid-cols-2">
+              {movementType === "OUT" ? (
+                <FloatingCombobox
+                  label="Released By"
                   value={releasedBy}
-                  onChange={(e) => setReleasedBy(e.target.value)}
-                  className="mt-1 h-10 w-full rounded-md border border-slate-200 px-3 text-sm"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-slate-700">
-                  Received By *
-                </label>
-                <input
-                  type="text"
+                  onChange={setReleasedBy}
+                  options={staffList}
                   required
-                  value={receivedBy}
-                  onChange={(e) => setReceivedBy(e.target.value)}
-                  placeholder="Receiving employee"
-                  className="mt-1 h-10 w-full rounded-md border border-slate-200 px-3 text-sm"
+                  allowCreate
+                  createHint="Saves to BAC Staff"
+                  emptyMessage="Type to add a BAC staff member"
                 />
-              </div>
+              ) : (
+                <FloatingInput
+                  label="Released By"
+                  value={releasedBy}
+                  onChange={setReleasedBy}
+                  optionalHint
+                />
+              )}
 
-              <div>
-                <label className="block text-sm font-medium text-slate-700">
-                  Remarks
-                </label>
-                <input
-                  type="text"
-                  value={remarks}
-                  onChange={(e) => setRemarks(e.target.value)}
-                  placeholder="Optional notes"
-                  className="mt-1 h-10 w-full rounded-md border border-slate-200 px-3 text-sm"
+              {movementType === "IN" ? (
+                <FloatingCombobox
+                  label="Received By"
+                  value={receivedBy}
+                  onChange={setReceivedBy}
+                  options={staffList}
+                  required
+                  allowCreate
+                  createHint="Saves to BAC Staff"
+                  emptyMessage="Type to add a BAC staff member"
                 />
-              </div>
+              ) : (
+                <FloatingInput
+                  label="Received By"
+                  value={receivedBy}
+                  onChange={setReceivedBy}
+                  optionalHint
+                />
+              )}
             </div>
 
-            <div className="flex justify-end">
+            <div className="flex justify-end pt-1">
               <button
                 type="submit"
                 disabled={savingMovement}
-                className="h-10 rounded-full bg-[#141418] px-5 text-sm font-medium text-white transition hover:bg-[#24242c] disabled:opacity-50"
+                className="h-10 rounded-full bg-[#1a6df5] px-6 text-sm font-medium text-white shadow-xs transition hover:bg-[#1456cc] disabled:opacity-40"
               >
                 {savingMovement
-                  ? "Recording..."
-                  : `Record ${movementType} Movement`}
+                  ? "Saving..."
+                  : movementType === "OUT"
+                    ? "Release Document"
+                    : "Receive Document"}
               </button>
             </div>
           </form>
@@ -408,69 +546,77 @@ export function DocumentDetailPage({
       </Card>
 
       {/* Movement History */}
-      <Card>
-        <CardHeader>
-          <h3 className="text-[15px] font-semibold text-slate-900">
+      <Card className="overflow-hidden">
+        <CardHeader className="bg-[#fafbfc]">
+          <h3 className="text-[15px] font-semibold text-[#141418]">
             Movement History ({movements.length})
           </h3>
         </CardHeader>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-slate-200/90 bg-slate-50/70 text-xs font-medium uppercase tracking-wider text-slate-500">
+            <thead className="border-b border-[#eceef2] bg-[#f7f8fa] text-xs font-medium text-[#757a88]">
               <tr>
-                <th className="px-4 py-2.5">Date &amp; Time</th>
-                <th className="px-4 py-2.5">Type</th>
-                <th className="px-4 py-2.5">Route</th>
-                <th className="px-4 py-2.5">Personnel</th>
-                <th className="px-4 py-2.5">Remarks</th>
-                <th className="px-4 py-2.5 text-right">Action</th>
+                <th className="px-5 py-3">Date &amp; Time</th>
+                <th className="px-4 py-3">Type</th>
+                <th className="px-4 py-3">Route</th>
+                <th className="px-4 py-3">Personnel</th>
+                <th className="px-4 py-3">Action / Remarks</th>
+                <th className="px-5 py-3 text-right">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-[#f2f3f7] text-xs">
               {movements.length === 0 ? (
                 <tr>
                   <td
                     colSpan={6}
-                    className="px-4 py-10 text-center text-sm text-slate-400"
+                    className="px-5 py-10 text-center text-sm text-[#8c909c]"
                   >
-                    No movements recorded for PR {doc.prNumber}.
+                    No movements recorded yet.
                   </td>
                 </tr>
               ) : (
                 movements.map((m) => (
                   <tr
                     key={m.id}
-                    className={m.isVoided ? "bg-slate-50/60 text-slate-400" : ""}
+                    className={
+                      m.isVoided
+                        ? "bg-slate-50/60 text-slate-400"
+                        : "hover:bg-[#fafbfc]"
+                    }
                   >
-                    <td className="px-4 py-2.5 text-xs tabular-nums whitespace-nowrap">
+                    <td className="px-5 py-3 text-[#525560] tabular-nums whitespace-nowrap">
                       {formatDateTime(m.createdAt)}
                     </td>
-                    <td className="px-4 py-2.5 whitespace-nowrap">
+                    <td className="px-4 py-3 whitespace-nowrap">
                       <div className="flex items-center gap-1.5">
                         <StatusBadge status={m.movementType} />
                         {m.isVoided && <Badge variant="neutral">Voided</Badge>}
                       </div>
                     </td>
                     <td
-                      className={`px-4 py-2.5 ${m.isVoided ? "line-through" : "text-slate-800"}`}
+                      className={`px-4 py-3 ${m.isVoided ? "line-through" : "font-medium text-[#141418]"
+                        }`}
                     >
-                      {m.origin} → {m.destination}
+                      {m.movementType === "IN"
+                        ? `${m.destination} → ${m.origin}`
+                        : `${m.origin} → ${m.destination}`}
                     </td>
-                    <td className="px-4 py-2.5 text-xs text-slate-600">
-                      <div>Rel: {m.releasedBy || "—"}</div>
-                      <div>Rec: {m.receivedBy || "—"}</div>
+                    <td className="px-4 py-3 text-[#525560]">
+                      {m.releasedBy && <div>Released: {m.releasedBy}</div>}
+                      {m.receivedBy && <div>Received: {m.receivedBy}</div>}
+                      {!m.releasedBy && !m.receivedBy && "—"}
                     </td>
-                    <td className="px-4 py-2.5 text-slate-600">
+                    <td className="px-4 py-3 text-[#525560]">
                       {m.remarks || "—"}
                     </td>
-                    <td className="px-4 py-2.5 text-right">
+                    <td className="px-5 py-3 text-right">
                       {!m.isVoided &&
                         (m.movementType === "IN" ||
                           m.movementType === "OUT") && (
                           <button
                             type="button"
                             onClick={() => setVoidTargetId(m.id)}
-                            className="inline-flex items-center gap-1 rounded border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50"
+                            className="inline-flex items-center gap-1 rounded-full border border-[#e6e8ee] bg-white px-2.5 py-1 text-xs font-medium text-rose-600 transition hover:bg-rose-50"
                           >
                             <Ban className="h-3 w-3" />
                             Void
@@ -487,13 +633,13 @@ export function DocumentDetailPage({
 
       {/* Void Modal */}
       {voidTargetId && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-[1px]">
-          <Card className="w-full max-w-md shadow-lg">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#141418]/45 p-4 backdrop-blur-[2px]">
+          <Card className="w-full max-w-md shadow-xl">
             <CardHeader>
-              <h3 className="text-sm font-semibold text-slate-900">
+              <h3 className="text-base font-semibold text-[#141418]">
                 Void Movement Record
               </h3>
-              <p className="mt-0.5 text-xs text-slate-500">
+              <p className="mt-0.5 text-xs text-[#8c909c]">
                 The original entry stays in the log as voided and a VOID entry
                 is appended.
               </p>
@@ -501,7 +647,7 @@ export function DocumentDetailPage({
             <CardContent>
               <form onSubmit={handleConfirmVoid} className="space-y-3.5">
                 <div>
-                  <label className="block text-sm font-medium text-slate-700">
+                  <label className="block text-xs font-medium text-[#525560]">
                     Reason *
                   </label>
                   <textarea
@@ -510,11 +656,11 @@ export function DocumentDetailPage({
                     value={voidReason}
                     onChange={(e) => setVoidReason(e.target.value)}
                     placeholder="Explain why this entry is being voided..."
-                    className="mt-1 w-full rounded-md border border-slate-200 px-3 py-2 text-sm"
+                    className="mt-1 w-full rounded-xl border border-[#e6e8ee] px-3 py-2 text-sm"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-slate-700">
+                  <label className="block text-xs font-medium text-[#525560]">
                     Recorded By *
                   </label>
                   <input
@@ -522,21 +668,21 @@ export function DocumentDetailPage({
                     required
                     value={voidActor}
                     onChange={(e) => setVoidActor(e.target.value)}
-                    className="mt-1 h-10 w-full rounded-md border border-slate-200 px-3 text-sm"
+                    className="mt-1 h-10 w-full rounded-xl border border-[#e6e8ee] px-3 text-sm"
                   />
                 </div>
-                <div className="flex justify-end gap-2 border-t border-slate-100 pt-3">
+                <div className="flex justify-end gap-2 border-t border-[#f2f3f7] pt-3">
                   <button
                     type="button"
                     onClick={() => setVoidTargetId(null)}
-                    className="h-10 rounded-md border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-700"
+                    className="h-9 rounded-full border border-[#e6e8ee] bg-white px-4 text-xs font-medium text-[#525560]"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={voiding}
-                    className="h-10 rounded-full bg-[#1a6df5] px-4 text-sm font-medium text-white hover:bg-[#1456cc] disabled:opacity-50"
+                    className="h-9 rounded-full bg-rose-600 px-4 text-xs font-medium text-white hover:bg-rose-700 disabled:opacity-50"
                   >
                     {voiding ? "Voiding..." : "Confirm Void"}
                   </button>

@@ -93,6 +93,50 @@ pub fn delete_app_location(db: State<'_, Database>, location_id: String) -> Resu
         .map_err(|e| e.to_string())
 }
 
+fn read_bac_staff(db: &Database) -> Result<Vec<String>, String> {
+    let raw = db
+        .with_conn(|conn| get_setting(conn, "bac_staff_names"))
+        .map_err(|e| e.to_string())?;
+    let mut names: Vec<String> = raw
+        .and_then(|s| serde_json::from_str::<Vec<String>>(&s).ok())
+        .unwrap_or_default();
+    names.sort_by_key(|a| a.to_lowercase());
+    Ok(names)
+}
+
+#[tauri::command]
+pub fn list_bac_staff(db: State<'_, Database>) -> Result<Vec<String>, String> {
+    read_bac_staff(&db)
+}
+
+#[tauri::command]
+pub fn add_bac_staff(db: State<'_, Database>, name: String) -> Result<Vec<String>, String> {
+    let cleaned = name.trim().to_string();
+    if cleaned.is_empty() {
+        return Err("Staff name cannot be empty.".to_string());
+    }
+    let mut names = read_bac_staff(&db)?;
+    if !names.iter().any(|n| n.eq_ignore_ascii_case(&cleaned)) {
+        names.push(cleaned);
+        names.sort_by_key(|a| a.to_lowercase());
+        let json = serde_json::to_string(&names).map_err(|e| e.to_string())?;
+        db.with_conn(|conn| set_setting(conn, "bac_staff_names", &json))
+            .map_err(|e| e.to_string())?;
+    }
+    Ok(names)
+}
+
+#[tauri::command]
+pub fn remove_bac_staff(db: State<'_, Database>, name: String) -> Result<Vec<String>, String> {
+    let cleaned = name.trim();
+    let mut names = read_bac_staff(&db)?;
+    names.retain(|n| !n.eq_ignore_ascii_case(cleaned));
+    let json = serde_json::to_string(&names).map_err(|e| e.to_string())?;
+    db.with_conn(|conn| set_setting(conn, "bac_staff_names", &json))
+        .map_err(|e| e.to_string())?;
+    Ok(names)
+}
+
 #[tauri::command]
 pub fn get_auto_backup_enabled(db: State<'_, Database>) -> Result<bool, String> {
     db.with_conn(|conn| get_setting(conn, "auto_backup_enabled"))

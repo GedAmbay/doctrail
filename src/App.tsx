@@ -3,22 +3,85 @@ import { AppShell } from "@/components/layout/AppShell";
 import { ModuleView } from "@/pages/ModuleView";
 import { getAppStatus } from "@/services/tauri";
 import { syncAllActiveSources } from "@/services/googleSheets";
-import type { AppStatus, NavSectionId } from "@/types/navigation";
+import { NAV_ITEMS, type AppStatus, type NavSectionId } from "@/types/navigation";
 
 const AUTO_SYNC_INTERVAL_MS = 60_000;
+const NAV_STORAGE_KEY = "doctrail:nav-state";
+
+interface PersistedNavState {
+  activeSection: NavSectionId;
+  selectedDocumentId: string | null;
+  printDocumentId: string | null;
+}
+
+const VALID_SECTIONS = new Set<string>(NAV_ITEMS.map((item) => item.id));
+
+function loadInitialNavState(): PersistedNavState {
+  if (typeof window !== "undefined") {
+    try {
+      const raw = window.sessionStorage.getItem(NAV_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as Partial<PersistedNavState>;
+        if (
+          typeof parsed.activeSection === "string" &&
+          VALID_SECTIONS.has(parsed.activeSection)
+        ) {
+          return {
+            activeSection: parsed.activeSection as NavSectionId,
+            selectedDocumentId:
+              typeof parsed.selectedDocumentId === "string"
+                ? parsed.selectedDocumentId
+                : null,
+            printDocumentId:
+              typeof parsed.printDocumentId === "string"
+                ? parsed.printDocumentId
+                : null,
+          };
+        }
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }
+  return {
+    activeSection: "dashboard",
+    selectedDocumentId: null,
+    printDocumentId: null,
+  };
+}
 
 export function App() {
-  const [activeSection, setActiveSection] = useState<NavSectionId>("dashboard");
-  const [selectedDocumentId, setSelectedDocumentId] = useState<string | null>(
-    null
+  const initialNav = loadInitialNavState();
+  const [activeSection, setActiveSection] = useState<NavSectionId>(
+    initialNav.activeSection
   );
-  const [printDocumentId, setPrintDocumentId] = useState<string | null>(null);
+  const [selectedDocumentId, setSelectedDocumentId] = useState<string | null>(
+    initialNav.selectedDocumentId
+  );
+  const [printDocumentId, setPrintDocumentId] = useState<string | null>(
+    initialNav.printDocumentId
+  );
   const [documentsStatusFilter, setDocumentsStatusFilter] = useState<string>("");
   const [isOnline, setIsOnline] = useState<boolean>(() =>
     typeof navigator !== "undefined" ? navigator.onLine : true
   );
   const [appStatus, setAppStatus] = useState<AppStatus | null>(null);
   const syncInFlightRef = useRef(false);
+
+  useEffect(() => {
+    try {
+      window.sessionStorage.setItem(
+        NAV_STORAGE_KEY,
+        JSON.stringify({
+          activeSection,
+          selectedDocumentId,
+          printDocumentId,
+        })
+      );
+    } catch {
+      // Ignore storage errors
+    }
+  }, [activeSection, selectedDocumentId, printDocumentId]);
 
   const runBackgroundSync = async () => {
     if (syncInFlightRef.current) return;
@@ -28,7 +91,7 @@ export function App() {
     try {
       const summary = await syncAllActiveSources();
       if (summary && !summary.skippedUnauthenticated && !summary.offline) {
-        if (summary.totalImported > 0 || summary.totalChangesFlagged > 0) {
+        if (summary.syncedSources > 0) {
           window.dispatchEvent(
             new CustomEvent("doctrail:synced", { detail: summary })
           );

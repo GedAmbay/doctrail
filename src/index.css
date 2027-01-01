@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
   --dt-canvas: #f5f6f8;
@@ -24,6 +25,16 @@
 
   --dt-primary: #141418;
   --dt-primary-hover: #24242c;
+}
+
+:root.dark {
+  --dt-canvas: #0d0e12;
+  --dt-surface: #16171d;
+  --dt-surface-subtle: #1c1e26;
+  --dt-ink: #f1f3f7;
+  --dt-ink-secondary: #a8adba;
+  --dt-muted: #828796;
+  --dt-border: #262934;
 }
 
 @layer base {
@@ -91,6 +102,213 @@
   background: #3d3d4a;
 }
 
+/* ============================================================================
+   Dark Theme Overrides (excludes .doctrail-a4-sheet print paper)
+   ============================================================================ */
+html.dark ::-webkit-scrollbar-thumb {
+  background: #2b2e3b;
+}
+
+html.dark ::-webkit-scrollbar-thumb:hover {
+  background: #3b3f50;
+}
+
+html.dark aside {
+  border: 1px solid #232530;
+}
+
+html.dark select option {
+  background-color: #16171d;
+  color: #f1f3f7;
+}
+
+html.dark .bg-\[\#f5f6f8\] {
+  background-color: #0d0e12;
+}
+
+html.dark :not(.doctrail-a4-sheet):not(.doctrail-a4-sheet *).bg-white {
+  background-color: #16171d;
+}
+
+html.dark :not(.doctrail-a4-sheet):not(.doctrail-a4-sheet *).bg-\[\#fafbfc\],
+html.dark :not(.doctrail-a4-sheet):not(.doctrail-a4-sheet *).bg-\[\#f7f8fa\],
+html.dark :not(.doctrail-a4-sheet):not(.doctrail-a4-sheet *).bg-\[\#f4f5f8\],
+html.dark :not(.doctrail-a4-sheet):not(.doctrail-a4-sheet *).bg-\[\#f9fafb\],
+html.dark :not(.doctrail-a4-sheet):not(.doctrail-a4-sheet *).bg-\[\#f9fafc\],
+html.dark :not(.doctrail-a4-sheet):not(.doctrail-a4-sheet *).bg-\[\#f7f9fc\],
+html.dark :not(.doctrail-a4-sheet):not(.doctrail-a4-sheet *).bg-\[\#eceef2\],
+html.dark :not(.doctrail-a4-sheet):not(.doctrail-a4-sheet *).bg-slate-50,
+html.dark :not(.doctrail-a4-sheet):not(.doctrail-a4-sheet *).bg-slate-50\/60,
+html.dark :not(.doctrail-a4-sheet):not(.doctrail-a4-sheet *).bg-slate-50\/70,
+html.dark :not(.doctrail-a4-sheet):not(.doctrail-a4-sheet *).bg-slate-50\/90,
+html.dark :not(.doctrail-a4-sheet):not(.doctrail-a4-sheet *).bg-slate-100 {
+  background-color: #1c1e26;
+}
+
+html.dark .bg-\[\#faf8fa\] {
+  background-color: rgba(26, 109, 245, 0.12);
+}
+
+html.dark button.bg-\[\#f5f6f8\] {
+  background-color: #222530;
+}
+
+html.dark .hover\:bg-\[\#f7f8fa\]:hover,
+html.dark .hover\:bg-\[\#f9fafb\]:hover,
+html.dark .hover\:bg-\[\#fafbfc\]:hover,
+html.dark .hover\:bg-\[\#f2f3f7\]:hover,
+html.dark .hover\:bg-\[\#eceef2\]:hover,
+html.dark .hover\:bg-slate-50:hover,
+html.dark .hover\:bg-slate-100:hover {
+  background-color: #222530;
+}
+
+html.dark .bg-\[\#eff6ff\],
+html.dark .bg-\[\#eff6ff\]\/40,
+html.dark .bg-\[\#eff6ff\]\/70,
+html.dark .hover\:bg-\[\#eff6ff\]:hover,
+html.dark .hover\:bg-\[\#eff6ff\]\/70:hover,
+html.dark .bg-blue-50,
+html.dark .bg-blue-50\/50 {
+  background-color: rgba(26, 109, 245, 0.14);
+}
+
+html.dark .bg-amber-50,
+html.dark .bg-amber-50\/50,
+html.dark .bg-amber-100,
+html.dark .bg-\[\#fef7ec\] {
+  background-color: rgba(245, 158, 11, 0.14);
+}
+
+html.dark .text-amber-700,
+html.dark .text-amber-800,
+html.dark .text-amber-900,
+html.dark .text-amber-950 {
+  color: #fbbf24;
+}
+
+html.dark .border-amber-200,
+html.dark .border-amber-200\/90,
+html.dark .border-amber-300 {
+  border-color: rgba(245, 158, 11, 0.3);
+}
+
+html.dark .bg-emerald-50,
+html.dark .bg-\[\#eefaf4\] {
+  background-color: rgba(16, 185, 129, 0.14);
+}
+
+html.dark .text-emerald-700,
+html.dark .text-emerald-800 {
+  color: #34d399;
+}
+
+html.dark .border-emerald-200 {
+  border-color: rgba(16, 185, 129, 0.3);
+}
+
+html.dark .bg-rose-50,
+html.dark .bg-red-50,
+html.dark .hover\:bg-rose-50:hover {
+  background-color: rgba(244, 63, 94, 0.14);
+}
+
+html.dark .text-rose-700,
+html.dark .text-rose-600,
+html.dark .text-red-700 {
+  color: #fb7185;
+}
+
+html.dark .border-rose-200,
+html.dark .border-red-200 {
+  border-color: rgba(244, 63, 94, 0.3);
+}
+
+html.dark :not(.doctrail-a4-sheet):not(.doctrail-a4-sheet *).border-\[\#eceef2\],
+html.dark :not(.doctrail-a4-sheet):not(.doctrail-a4-sheet *).border-\[\#e6e8ee\],
+html.dark :not(.doctrail-a4-sheet):not(.doctrail-a4-sheet *).border-\[\#dcdfe6\],
+html.dark :not(.doctrail-a4-sheet):not(.doctrail-a4-sheet *).border-\[\#d5dae3\],
+html.dark :not(.doctrail-a4-sheet):not(.doctrail-a4-sheet *).border-slate-200,
+html.dark :not(.doctrail-a4-sheet):not(.doctrail-a4-sheet *).border-slate-200\/90,
+html.dark :not(.doctrail-a4-sheet):not(.doctrail-a4-sheet *).border-slate-300 {
+  border-color: #272a36;
+}
+
+html.dark :not(.doctrail-a4-sheet):not(.doctrail-a4-sheet *).border-\[\#f1f2f6\],
+html.dark :not(.doctrail-a4-sheet):not(.doctrail-a4-sheet *).border-\[\#f2f3f7\],
+html.dark :not(.doctrail-a4-sheet):not(.doctrail-a4-sheet *).border-\[\#f4f5f8\],
+html.dark :not(.doctrail-a4-sheet):not(.doctrail-a4-sheet *).border-slate-100 {
+  border-color: #20232e;
+}
+
+html.dark .divide-\[\#f2f3f7\] > :not(:last-child),
+html.dark .divide-slate-100 > :not(:last-child) {
+  border-color: #20232e;
+}
+
+html.dark .border-\[\#bfdbfe\],
+html.dark .hover\:border-\[\#bfdbfe\]:hover,
+html.dark .hover\:border-\[\#cfd4df\]:hover {
+  border-color: #3a4054;
+}
+
+html.dark :not(.doctrail-a4-sheet):not(.doctrail-a4-sheet *).text-\[\#141418\],
+html.dark :not(.doctrail-a4-sheet):not(.doctrail-a4-sheet *).text-slate-900,
+html.dark :not(.doctrail-a4-sheet):not(.doctrail-a4-sheet *).text-slate-800 {
+  color: #f1f3f7;
+}
+
+html.dark :not(.doctrail-a4-sheet):not(.doctrail-a4-sheet *).text-\[\#525560\],
+html.dark :not(.doctrail-a4-sheet):not(.doctrail-a4-sheet *).text-\[\#6b7080\],
+html.dark :not(.doctrail-a4-sheet):not(.doctrail-a4-sheet *).text-\[\#6b7280\],
+html.dark :not(.doctrail-a4-sheet):not(.doctrail-a4-sheet *).text-slate-700,
+html.dark :not(.doctrail-a4-sheet):not(.doctrail-a4-sheet *).text-slate-600 {
+  color: #a8adba;
+}
+
+html.dark :not(.doctrail-a4-sheet):not(.doctrail-a4-sheet *).text-\[\#757a88\],
+html.dark :not(.doctrail-a4-sheet):not(.doctrail-a4-sheet *).text-\[\#8c909c\],
+html.dark :not(.doctrail-a4-sheet):not(.doctrail-a4-sheet *).text-\[\#9ca0ac\],
+html.dark :not(.doctrail-a4-sheet):not(.doctrail-a4-sheet *).text-slate-500,
+html.dark :not(.doctrail-a4-sheet):not(.doctrail-a4-sheet *).text-slate-400 {
+  color: #828796;
+}
+
+html.dark .hover\:text-\[\#141418\]:hover {
+  color: #ffffff;
+}
+
+html.dark .text-\[\#1456cc\] {
+  color: #60a5fa;
+}
+
+/* Primary dark-ink buttons flip to crisp high-contrast light buttons in dark mode */
+html.dark button.bg-\[\#141418\]:not(.inspector-toggle) {
+  background-color: #e8ebf2;
+  color: #141418;
+}
+
+html.dark button.bg-\[\#141418\]:not(.inspector-toggle):hover {
+  background-color: #ffffff;
+}
+
+html.dark button.inspector-toggle {
+  background-color: #222530;
+  color: #e8ebf2;
+  border: 1px solid #343848;
+}
+
+html.dark button.inspector-toggle:hover {
+  background-color: #2c3040;
+}
+
+/* Keep Tracking Slip preview & print sheet pure white paper */
+html.dark .doctrail-a4-sheet {
+  background-color: #ffffff !important;
+  color: #141418 !important;
+  border-color: #272a36 !important;
+}
+
 @page {
   size: A4 portrait;
   margin: 0;
@@ -98,22 +316,35 @@
 
 @media print {
   html,
-  body {
+  body,
+  #root {
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
     margin: 0 !important;
     padding: 0 !important;
     background: #ffffff !important;
+  }
+
+  /* Release flex/grid/overflow-hidden wrappers so Chromium paginates all pages */
+  #root > div,
+  #root > div > div,
+  main,
+  main > div,
+  main > div > div,
+  main > div > div > div {
+    display: block !important;
+    height: auto !important;
+    max-width: none !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
   }
 
   aside,
   header,
   .no-print {
     display: none !important;
-  }
-
-  main {
-    padding: 0 !important;
-    margin: 0 !important;
-    overflow: visible !important;
   }
 
   .doctrail-a4-sheet {
@@ -125,15 +356,22 @@
     margin: 0 !important;
     max-width: none !important;
     width: 210mm !important;
-    height: 148.5mm !important;
-    min-height: 148.5mm !important;
+    height: 148mm !important;
+    min-height: 148mm !important;
     padding: 12mm 15mm !important;
     break-inside: avoid;
     page-break-inside: avoid;
   }
 
-  .doctrail-a4-sheet:nth-child(2n),
+  .doctrail-a4-sheet:nth-child(2n) {
+    border-bottom: none !important;
+    break-after: page;
+    page-break-after: always;
+  }
+
   .doctrail-a4-sheet:last-child {
     border-bottom: none !important;
+    break-after: auto;
+    page-break-after: auto;
   }
 }

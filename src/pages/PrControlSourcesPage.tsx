@@ -4,6 +4,7 @@ import {
   Check,
   CheckCircle2,
   CloudOff,
+  ExternalLink,
   FileSpreadsheet,
   KeyRound,
   Link2,
@@ -14,7 +15,6 @@ import {
   X,
 } from "lucide-react";
 import { Card, CardContent, CardHeader } from "@/components/ui/Card";
-import { Badge } from "@/components/ui/Badge";
 import { formatCurrency, formatDateTime } from "@/services/documents";
 import {
   connectGoogleAccount,
@@ -25,6 +25,7 @@ import {
   listGoogleSheetSources,
   listPendingChangeReviews,
   listSyncLogs,
+  openSpreadsheetInBrowser,
   registerGoogleSheetSource,
   resolveChangeReview,
   saveGoogleOAuthClient,
@@ -57,7 +58,9 @@ export function PrControlSourcesPage({
   });
   const [sources, setSources] = useState<GoogleSheetSourceSummary[]>([]);
   const [reviews, setReviews] = useState<SyncChangeReviewItem[]>([]);
-  const [syncLogs, setSyncLogs] = useState<SyncLogRecord[]>([]);
+  const [latestErrorsBySource, setLatestErrorsBySource] = useState<
+    Record<string, string>
+  >({});
   const [feedback, setFeedback] = useState<{
     type: "success" | "error" | "offline";
     text: string;
@@ -75,11 +78,16 @@ export function PrControlSourcesPage({
   const [loadingDrive, setLoadingDrive] = useState(false);
   const [sheetInput, setSheetInput] = useState("");
   const [displayName, setDisplayName] = useState("");
-  const [controlYear, setControlYear] = useState(String(new Date().getFullYear()));
-  const [sourceStatus, setSourceStatus] = useState<"active" | "archived" | "future">("active");
+  const [controlYear, setControlYear] = useState(
+    String(new Date().getFullYear())
+  );
+  const [sourceStatus, setSourceStatus] = useState<
+    "active" | "archived" | "future"
+  >("active");
 
   // Mapping modal
-  const [mappingSource, setMappingSource] = useState<GoogleSheetSourceSummary | null>(null);
+  const [mappingSource, setMappingSource] =
+    useState<GoogleSheetSourceSummary | null>(null);
   const [availableTabs, setAvailableTabs] = useState<string[]>([]);
   const [loadingTabs, setLoadingTabs] = useState(false);
   const [tabName, setTabName] = useState("");
@@ -99,12 +107,29 @@ export function PrControlSourcesPage({
         getGoogleAuthStatus(),
         listGoogleSheetSources(),
         listPendingChangeReviews(),
-        listSyncLogs({ limit: 40 }),
+        listSyncLogs({ limit: 20 }),
       ]);
       setAuth(authRes);
       setSources(sourcesRes);
       setReviews(reviewsRes);
-      setSyncLogs(logsRes);
+
+      // Keep only the most recent sync error/warning per spreadsheet (if any)
+      const latestPerSource = new Map<string, SyncLogRecord>();
+      for (const log of logsRes) {
+        if (log.sourceId && !latestPerSource.has(log.sourceId)) {
+          latestPerSource.set(log.sourceId, log);
+        }
+      }
+      const errMap: Record<string, string> = {};
+      latestPerSource.forEach((log, sid) => {
+        if (
+          (log.status === "failed" || log.status === "partial") &&
+          log.errorMessage
+        ) {
+          errMap[sid] = log.errorMessage;
+        }
+      });
+      setLatestErrorsBySource(errMap);
     } catch (err) {
       setFeedback({
         type: "error",
@@ -136,7 +161,7 @@ export function PrControlSourcesPage({
       setClientSecret("");
       setFeedback({
         type: "success",
-        text: "Google OAuth 2.0 desktop credentials saved securely in Windows Credential Manager.",
+        text: "Google OAuth credentials saved in Windows Credential Manager.",
       });
     } catch (err) {
       setFeedback({
@@ -150,7 +175,7 @@ export function PrControlSourcesPage({
     if (!isOnline) {
       setFeedback({
         type: "offline",
-        text: "Internet connection is required to sign in with Google OAuth 2.0.",
+        text: "Internet connection is required to sign in with Google.",
       });
       return;
     }
@@ -161,7 +186,7 @@ export function PrControlSourcesPage({
       setAuth(status);
       setFeedback({
         type: "success",
-        text: `Connected Google account${status.email ? ` (${status.email})` : ""}. Tokens stored in Windows Credential Manager.`,
+        text: `Connected ${status.email ?? "Google Account"}.`,
       });
     } catch (err) {
       setFeedback({
@@ -179,7 +204,7 @@ export function PrControlSourcesPage({
       setAuth(status);
       setFeedback({
         type: "success",
-        text: "Disconnected Google account and removed tokens from Windows Credential Manager.",
+        text: "Disconnected Google account.",
       });
     } catch (err) {
       setFeedback({
@@ -221,7 +246,7 @@ export function PrControlSourcesPage({
       await loadAll();
       setFeedback({
         type: "success",
-        text: "PR Control Google Spreadsheet registered by Spreadsheet ID.",
+        text: "Spreadsheet added.",
       });
     } catch (err) {
       setFeedback({
@@ -253,7 +278,7 @@ export function PrControlSourcesPage({
           setTabName(info.tabs[0]);
         }
       } catch {
-        // User can still type tab name manually if offline or unauthorized
+        // Manual tab entry fallback
       } finally {
         setLoadingTabs(false);
       }
@@ -268,8 +293,8 @@ export function PrControlSourcesPage({
       await saveGoogleSheetMapping({
         sourceId: mappingSource.source.id,
         tabName,
-        headerRow: Number(headerRow) || 1,
-        dataStartRow: Number(dataStartRow) || 2,
+        headerRow: Number(headerRow) || 8,
+        dataStartRow: Number(dataStartRow) || 9,
         prNumberCol: prCol,
         requestingOfficeCol: officeCol || undefined,
         particularsCol: particularsCol || undefined,
@@ -280,7 +305,7 @@ export function PrControlSourcesPage({
       await loadAll();
       setFeedback({
         type: "success",
-        text: "Worksheet/tab and column mappings saved.",
+        text: "Column mapping saved.",
       });
     } catch (err) {
       setFeedback({
@@ -314,6 +339,17 @@ export function PrControlSourcesPage({
     }
   };
 
+  const handleOpenSheet = async (spreadsheetId: string) => {
+    try {
+      await openSpreadsheetInBrowser(spreadsheetId);
+    } catch (err) {
+      setFeedback({
+        type: "error",
+        text: err instanceof Error ? err.message : String(err),
+      });
+    }
+  };
+
   const handleResolveReview = async (
     reviewId: string,
     action: "approve" | "reject"
@@ -326,8 +362,8 @@ export function PrControlSourcesPage({
         type: "success",
         text:
           action === "approve"
-            ? "Approved Google Sheets change and updated local PR metadata (tracking history preserved)."
-            : "Kept existing local PR information and dismissed source change.",
+            ? "Updated local PR details from Google Sheets."
+            : "Kept existing local PR details.",
       });
     } catch (err) {
       setFeedback({
@@ -338,72 +374,67 @@ export function PrControlSourcesPage({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Offline Banner */}
       {!isOnline && (
-        <div className="flex items-start gap-3 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
-          <CloudOff className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" />
-          <div>
-            <p className="font-semibold">
-              Offline Mode — Google Sheets Synchronization Unavailable
-            </p>
-            <p className="mt-0.5 text-sm text-amber-900">
-              Previously synchronized PR records, barcode scanning, movement
-              tracking, and tracking slip printing remain fully accessible
-              locally. Retry synchronization once internet connectivity returns.
-            </p>
-          </div>
+        <div className="flex items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+          <CloudOff className="h-4 w-4 shrink-0 text-amber-700" />
+          <span>
+            Offline mode — Google Sheets sync will resume automatically once
+            internet returns.
+          </span>
         </div>
       )}
 
       {feedback && (
         <div
-          className={`flex items-start gap-2.5 rounded-md border px-4 py-3 text-sm ${feedback.type === "success"
-            ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-            : feedback.type === "offline"
-              ? "border-amber-200 bg-amber-50 text-amber-900"
-              : "border-red-200 bg-red-50 text-red-700"
-            }`}
+          className={`flex items-center gap-2.5 rounded-2xl border px-4 py-3 text-sm ${
+            feedback.type === "success"
+              ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+              : feedback.type === "offline"
+                ? "border-amber-200 bg-amber-50 text-amber-900"
+                : "border-rose-200 bg-rose-50 text-rose-700"
+          }`}
         >
           {feedback.type === "success" ? (
-            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+            <CheckCircle2 className="h-4 w-4 shrink-0" />
           ) : (
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+            <AlertTriangle className="h-4 w-4 shrink-0" />
           )}
           <span>{feedback.text}</span>
         </div>
       )}
 
-      {/* Google OAuth 2.0 Account Card */}
+      {/* Google Account Bar */}
       <Card>
-        <CardContent className="flex flex-wrap items-center justify-between gap-4 p-5">
-          <div className="min-w-0">
-            <div className="flex items-center gap-2.5">
-              <h2 className="text-[15px] font-semibold text-slate-900">
-                Google Account
-              </h2>
-              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600">
-                <span
-                  className={`h-2 w-2 rounded-full ${auth.connected ? "bg-emerald-500" : "bg-slate-300"
-                    }`}
-                />
-                {auth.connected ? "Connected" : "Not connected"}
-              </span>
+        <CardContent className="flex flex-wrap items-center justify-between gap-4 px-5 py-4">
+          <div className="flex items-center gap-3">
+            <span
+              className={`h-2.5 w-2.5 rounded-full ${
+                auth.connected ? "bg-emerald-500" : "bg-slate-300"
+              }`}
+            />
+            <div>
+              <p className="text-sm font-semibold text-[#141418]">
+                {auth.connected
+                  ? auth.email ?? "Google Account Connected"
+                  : "Google Account"}
+              </p>
+              <p className="text-xs text-[#8c909c]">
+                {auth.connected
+                  ? "Connected · Auto-syncs active sheets every 60s"
+                  : "Connect your Google account to sync PR Control sheets"}
+              </p>
             </div>
-            <p className="mt-0.5 text-sm text-slate-500">
-              {auth.connected
-                ? auth.email ?? "Connected"
-                : "Not connected"}
-            </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => setShowOAuthModal(true)}
-              className="inline-flex h-10 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#e6e8ee] bg-white px-3.5 text-xs font-medium text-[#525560] transition hover:bg-[#f7f8fa]"
             >
-              <KeyRound className="h-3.5 w-3.5 text-slate-500" />
+              <KeyRound className="h-3.5 w-3.5 text-[#8c909c]" />
               {auth.hasClientConfig ? "OAuth Client" : "Configure OAuth"}
             </button>
 
@@ -411,7 +442,7 @@ export function PrControlSourcesPage({
               <button
                 type="button"
                 onClick={() => void handleDisconnectGoogle()}
-                className="inline-flex h-10 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-sm font-medium text-rose-700 hover:bg-rose-50"
+                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#e6e8ee] bg-white px-3.5 text-xs font-medium text-rose-600 transition hover:bg-rose-50"
               >
                 <LogOut className="h-3.5 w-3.5" />
                 Disconnect
@@ -421,7 +452,7 @@ export function PrControlSourcesPage({
                 type="button"
                 disabled={!auth.hasClientConfig || connecting || !isOnline}
                 onClick={() => void handleConnectGoogle()}
-                className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#141418] px-3.5 text-sm font-medium text-white hover:bg-[#24242c] disabled:opacity-40"
+                className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#1a6df5] px-4 text-xs font-medium text-white transition hover:bg-[#1456cc] disabled:opacity-40"
               >
                 <Link2 className="h-3.5 w-3.5" />
                 {connecting ? "Waiting for Browser..." : "Connect Google"}
@@ -431,55 +462,50 @@ export function PrControlSourcesPage({
         </CardContent>
       </Card>
 
-      {/* Annual PR Control Spreadsheets */}
-      <Card>
-        <CardHeader>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h3 className="text-[15px] font-semibold text-slate-900">
-                Spreadsheets ({sources.length})
-              </h3>
-            </div>
-            <button
-              type="button"
-              onClick={() => setShowAddSource(true)}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#141418] px-3.5 py-2 text-sm font-semibold text-white hover:bg-[#24242c]"
-            >
-              <Plus className="h-4 w-4" />
-              Add Spreadsheet
-            </button>
-          </div>
+      {/* Spreadsheets List */}
+      <Card className="overflow-hidden">
+        <CardHeader className="flex items-center justify-between bg-[#fafbfc]">
+          <h3 className="text-[15px] font-semibold text-[#141418]">
+            Spreadsheets ({sources.length})
+          </h3>
+          <button
+            type="button"
+            onClick={() => setShowAddSource(true)}
+            className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#141418] px-4 text-xs font-medium text-white transition hover:bg-[#24242c]"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            Add Spreadsheet
+          </button>
         </CardHeader>
 
-        <div className="divide-y divide-slate-100">
+        <div className="divide-y divide-[#f2f3f7]">
           {sources.length === 0 ? (
             <div className="flex flex-col items-center gap-2 py-12 text-center">
-              <FileSpreadsheet className="h-8 w-8 text-slate-400" />
-              <p className="text-sm font-medium text-slate-700">
-                No Google Spreadsheets Registered Yet
+              <FileSpreadsheet className="h-8 w-8 text-[#b4b7c2]" />
+              <p className="text-sm font-medium text-[#525560]">
+                No Spreadsheets Connected
               </p>
-              <p className="max-w-md text-sm text-slate-500">
-                Click <strong>Add Spreadsheet</strong> to select an
-                existing Google Sheet from Drive or paste its Spreadsheet URL/ID.
+              <p className="max-w-sm text-xs text-[#8c909c]">
+                Click Add Spreadsheet to link your PR Control Google Sheet.
               </p>
             </div>
           ) : (
             sources.map((item) => {
-              const { source, importedCount, activeMapping } = item;
+              const { source, activeMapping } = item;
               const isSyncing = syncingSourceId === source.id;
               return (
                 <div
                   key={source.id}
-                  className="flex flex-wrap items-center justify-between gap-4 px-5 py-4"
+                  className="flex flex-wrap items-center justify-between gap-4 px-5 py-4 transition-colors hover:bg-[#fafbfc]"
                 >
                   <div className="min-w-0 space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-semibold text-slate-900">
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <span className="text-sm font-semibold text-[#141418]">
                         {source.displayName}
                       </span>
-                      <Badge variant="navy">{source.controlYear}</Badge>
                       <select
                         value={source.status}
+                        title="Active spreadsheets auto-sync every 60 seconds; Archived and Future spreadsheets do not auto-sync."
                         onChange={(e) => {
                           const next = e.target.value as
                             | "active"
@@ -490,42 +516,52 @@ export function PrControlSourcesPage({
                             next
                           ).then(loadAll);
                         }}
-                        className="rounded border border-slate-200 bg-slate-50 px-2 py-0.5 text-sm font-medium text-slate-700"
+                        className="h-7 rounded-full border border-[#e6e8ee] bg-[#f7f8fa] px-2.5 text-xs font-medium text-[#525560]"
                       >
                         <option value="active">Active</option>
                         <option value="archived">Archived</option>
                         <option value="future">Future</option>
                       </select>
                     </div>
-                    <p className="font-mono text-xs text-slate-500 break-all">
-                      Spreadsheet ID: {source.spreadsheetId}
+                    <p className="text-xs text-[#8c909c] tabular-nums">
+                      Last synced:{" "}
+                      {source.lastSyncedAt
+                        ? formatDateTime(source.lastSyncedAt)
+                        : "Never"}
+                      {!activeMapping ? " · Column mapping required" : ""}
                     </p>
-                    <p className="text-sm text-slate-600">
-                      Imported PRs: <strong>{importedCount}</strong> · Tab:{" "}
-                      <strong>
-                        {activeMapping
-                          ? `${activeMapping.tabName} (PR Col ${activeMapping.prNumberCol}, start row ${activeMapping.dataStartRow})`
-                          : "Not mapped yet"}
-                      </strong>{" "}
-                      · Last Sync:{" "}
-                      <strong>{formatDateTime(source.lastSyncedAt)}</strong>
-                    </p>
+                    {latestErrorsBySource[source.id] && (
+                      <p className="mt-1 flex items-center gap-1.5 text-xs text-amber-700">
+                        <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                        <span className="truncate max-w-xl">
+                          {latestErrorsBySource[source.id]}
+                        </span>
+                      </p>
+                    )}
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => void handleOpenSheet(source.spreadsheetId)}
+                      className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#e6e8ee] bg-white px-3.5 text-xs font-medium text-[#525560] transition hover:bg-[#f7f8fa]"
+                    >
+                      <ExternalLink className="h-3.5 w-3.5 text-[#8c909c]" />
+                      Open Sheet
+                    </button>
                     <button
                       type="button"
                       onClick={() => void openMappingModal(item)}
-                      className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                      className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#e6e8ee] bg-white px-3.5 text-xs font-medium text-[#525560] transition hover:bg-[#f7f8fa]"
                     >
-                      <Settings2 className="h-3.5 w-3.5" />
-                      Map Tab &amp; Columns
+                      <Settings2 className="h-3.5 w-3.5 text-[#8c909c]" />
+                      Map Columns
                     </button>
                     <button
                       type="button"
                       disabled={!activeMapping || isSyncing}
                       onClick={() => void handleSyncSource(source.id)}
-                      className="inline-flex items-center gap-1.5 rounded-full bg-[#141418] px-3.5 py-1.5 text-sm font-medium text-white hover:bg-[#24242c] disabled:opacity-50"
+                      className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#1a6df5] px-4 text-xs font-medium text-white shadow-xs transition hover:bg-[#1456cc] disabled:opacity-40"
                     >
                       <RefreshCw
                         className={`h-3.5 w-3.5 ${isSyncing ? "animate-spin" : ""}`}
@@ -540,37 +576,34 @@ export function PrControlSourcesPage({
         </div>
       </Card>
 
-      {/* Pending Source Changes Review (No Silent Overwrites!) */}
+      {/* Pending Source Changes Review */}
       {reviews.length > 0 && (
-        <Card className="border-amber-300">
-          <CardHeader className="bg-amber-50/60">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <AlertTriangle className="h-4 w-4 text-amber-700" />
-                <h3 className="text-sm font-semibold text-amber-950">
-                  Source Changes Requiring Review ({reviews.length})
-                </h3>
-              </div>
-              <span className="text-sm text-amber-800">
-                DocTrail never silently overwrites local PR records. Review
-                below before applying changes.
-              </span>
+        <Card className="overflow-hidden border-amber-200/90">
+          <CardHeader className="flex items-center justify-between bg-amber-50/50">
+            <div className="flex items-center gap-2">
+              <span className="h-2 w-2 rounded-full bg-amber-500" />
+              <h3 className="text-[15px] font-semibold text-[#141418]">
+                Pending Updates ({reviews.length})
+              </h3>
             </div>
+            <span className="text-xs text-[#757a88]">
+              Review changes before updating local records
+            </span>
           </CardHeader>
-          <div className="divide-y divide-slate-100">
+          <div className="divide-y divide-[#f2f3f7]">
             {reviews.map((rev) => (
-              <div key={rev.id} className="space-y-3 p-5">
+              <div key={rev.id} className="space-y-3.5 p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <button
                       type="button"
                       onClick={() => onOpenDocument(rev.documentId)}
-                      className="font-mono text-sm font-bold text-[#141418] hover:underline"
+                      className="font-mono text-sm font-semibold text-[#141418] hover:text-[#1a6df5]"
                     >
                       PR {rev.prNumber}
                     </button>
-                    <span className="ml-2 text-sm text-slate-500">
-                      {rev.sourceRowReference ?? ""} · Detected{" "}
+                    <span className="ml-2.5 text-xs text-[#8c909c] tabular-nums">
+                      {rev.sourceRowReference ?? ""} ·{" "}
                       {formatDateTime(rev.createdAt)}
                     </span>
                   </div>
@@ -578,7 +611,7 @@ export function PrControlSourcesPage({
                     <button
                       type="button"
                       onClick={() => void handleResolveReview(rev.id, "reject")}
-                      className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                      className="inline-flex h-8.5 items-center gap-1 rounded-full border border-[#e6e8ee] bg-white px-3.5 text-xs font-medium text-[#525560] hover:bg-[#f7f8fa]"
                     >
                       <X className="h-3.5 w-3.5" />
                       Keep Local
@@ -588,42 +621,44 @@ export function PrControlSourcesPage({
                       onClick={() =>
                         void handleResolveReview(rev.id, "approve")
                       }
-                      className="inline-flex items-center gap-1 rounded-md bg-emerald-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-emerald-700"
+                      className="inline-flex h-8.5 items-center gap-1 rounded-full bg-[#1a6df5] px-4 text-xs font-medium text-white hover:bg-[#1456cc]"
                     >
                       <Check className="h-3.5 w-3.5" />
-                      Approve &amp; Update Metadata
+                      Apply Update
                     </button>
                   </div>
                 </div>
 
-                <div className="grid gap-3 text-sm sm:grid-cols-2">
-                  <div className="rounded border border-slate-200 bg-slate-50 p-3">
-                    <p className="font-semibold text-slate-600">
-                      Current Local Record
+                <div className="grid gap-3 text-xs sm:grid-cols-2">
+                  <div className="rounded-xl border border-[#eceef2] bg-[#fafbfc] p-3.5 space-y-1">
+                    <p className="font-semibold text-[#757a88]">Current</p>
+                    <p className="text-[#525560]">
+                      <span className="text-[#8c909c]">End User:</span>{" "}
+                      {rev.currentRequestingOffice || "—"}
                     </p>
-                    <p className="mt-1">
-                      <strong>Office:</strong> {rev.currentRequestingOffice}
+                    <p className="text-[#525560]">
+                      <span className="text-[#8c909c]">Title:</span>{" "}
+                      {rev.currentParticulars || "—"}
                     </p>
-                    <p>
-                      <strong>Particulars:</strong> {rev.currentParticulars}
-                    </p>
-                    <p>
-                      <strong>Amount:</strong>{" "}
+                    <p className="text-[#525560] tabular-nums">
+                      <span className="text-[#8c909c]">ABC:</span>{" "}
                       {formatCurrency(rev.currentAmount)}
                     </p>
                   </div>
-                  <div className="rounded border border-amber-200 bg-amber-50/50 p-3">
-                    <p className="font-semibold text-amber-900">
-                      Incoming Google Sheet Record
+                  <div className="rounded-xl border border-[#bfdbfe] bg-[#eff6ff]/60 p-3.5 space-y-1">
+                    <p className="font-semibold text-[#1a6df5]">
+                      Updated in Google Sheet
                     </p>
-                    <p className="mt-1">
-                      <strong>Office:</strong> {rev.incomingRequestingOffice}
+                    <p className="text-[#141418]">
+                      <span className="text-[#6b7080]">End User:</span>{" "}
+                      {rev.incomingRequestingOffice || "—"}
                     </p>
-                    <p>
-                      <strong>Particulars:</strong> {rev.incomingParticulars}
+                    <p className="text-[#141418]">
+                      <span className="text-[#6b7080]">Title:</span>{" "}
+                      {rev.incomingParticulars || "—"}
                     </p>
-                    <p>
-                      <strong>Amount:</strong>{" "}
+                    <p className="text-[#141418] tabular-nums">
+                      <span className="text-[#6b7080]">ABC:</span>{" "}
                       {formatCurrency(rev.incomingAmount)}
                     </p>
                   </div>
@@ -634,100 +669,23 @@ export function PrControlSourcesPage({
         </Card>
       )}
 
-      {/* Synchronization History (sync_logs) */}
-      <Card>
-        <CardHeader>
-          <h3 className="text-[15px] font-semibold text-slate-900">
-            Synchronization History
-          </h3>
-        </CardHeader>
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-slate-200 bg-slate-50 text-sm font-semibold uppercase tracking-wide text-slate-600">
-              <tr>
-                <th className="px-4 py-2.5">Started</th>
-                <th className="px-4 py-2.5">Tab</th>
-                <th className="px-4 py-2.5">Status</th>
-                <th className="px-4 py-2.5 text-right">Scanned</th>
-                <th className="px-4 py-2.5 text-right">Imported</th>
-                <th className="px-4 py-2.5 text-right">Duplicates</th>
-                <th className="px-4 py-2.5 text-right">Flagged</th>
-                <th className="px-4 py-2.5">Notes / Errors</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {syncLogs.length === 0 ? (
-                <tr>
-                  <td
-                    colSpan={8}
-                    className="px-4 py-8 text-center text-sm text-slate-500"
-                  >
-                    No synchronization runs recorded yet.
-                  </td>
-                </tr>
-              ) : (
-                syncLogs.map((log) => (
-                  <tr key={log.id}>
-                    <td className="px-4 py-2.5 text-sm whitespace-nowrap">
-                      {formatDateTime(log.startedAt)}
-                    </td>
-                    <td className="px-4 py-2.5 text-sm text-slate-700">
-                      {log.tabName ?? "—"}
-                    </td>
-                    <td className="px-4 py-2.5">
-                      <Badge
-                        variant={
-                          log.status === "success"
-                            ? "in"
-                            : log.status === "offline" || log.status === "partial"
-                              ? "out"
-                              : "attention"
-                        }
-                      >
-                        {log.status.toUpperCase()}
-                      </Badge>
-                    </td>
-                    <td className="px-4 py-2.5 text-right text-sm">
-                      {log.recordsScanned}
-                    </td>
-                    <td className="px-4 py-2.5 text-right text-sm font-semibold text-emerald-700">
-                      {log.recordsImported}
-                    </td>
-                    <td className="px-4 py-2.5 text-right text-sm text-slate-600">
-                      {log.duplicatesDetected}
-                    </td>
-                    <td className="px-4 py-2.5 text-right text-sm font-semibold text-amber-700">
-                      {log.changesFlagged}
-                    </td>
-                    <td className="max-w-lg truncate px-4 py-2.5 text-sm text-slate-600">
-                      {log.errorMessage ?? "OK"}
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </Card>
-
       {/* OAuth Client Configuration Modal */}
       {showOAuthModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#141418]/45 p-4 backdrop-blur-[2px]">
           <Card className="w-full max-w-md shadow-xl">
             <CardHeader>
-              <h3 className="text-base font-semibold text-slate-900">
-                Google OAuth 2.0 Desktop Client
+              <h3 className="text-base font-semibold text-[#141418]">
+                Google OAuth Desktop Client
               </h3>
-              <p className="mt-1 text-sm text-slate-500">
-                Enter your Google Cloud Desktop OAuth Client ID and Client
-                Secret. They are stored securely in Windows Credential Manager.
+              <p className="mt-1 text-xs text-[#8c909c]">
+                Stored securely in Windows Credential Manager.
               </p>
             </CardHeader>
             <CardContent>
               <form onSubmit={handleSaveOAuthClient} className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-slate-700">
-                    Google OAuth Client ID *
+                  <label className="block text-xs font-medium text-[#525560]">
+                    Client ID *
                   </label>
                   <input
                     type="text"
@@ -735,34 +693,34 @@ export function PrControlSourcesPage({
                     value={clientId}
                     onChange={(e) => setClientId(e.target.value)}
                     placeholder="xxxx.apps.googleusercontent.com"
-                    className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-sm"
+                    className="mt-1 h-10 w-full rounded-xl border border-[#e6e8ee] px-3 font-mono text-xs"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-slate-700">
-                    Google OAuth Client Secret *
+                  <label className="block text-xs font-medium text-[#525560]">
+                    Client Secret *
                   </label>
                   <input
                     type="password"
                     required
                     value={clientSecret}
                     onChange={(e) => setClientSecret(e.target.value)}
-                    className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-sm"
+                    className="mt-1 h-10 w-full rounded-xl border border-[#e6e8ee] px-3 font-mono text-xs"
                   />
                 </div>
                 <div className="flex justify-end gap-2">
                   <button
                     type="button"
                     onClick={() => setShowOAuthModal(false)}
-                    className="rounded-md border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700"
+                    className="h-9 rounded-full border border-[#e6e8ee] bg-white px-4 text-xs font-medium text-[#525560]"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    className="rounded-full bg-[#141418] px-4 py-2 text-sm font-semibold text-white"
+                    className="h-9 rounded-full bg-[#1a6df5] px-5 text-xs font-medium text-white hover:bg-[#1456cc]"
                   >
-                    Save to Credential Manager
+                    Save
                   </button>
                 </div>
               </form>
@@ -773,29 +731,25 @@ export function PrControlSourcesPage({
 
       {/* Add Spreadsheet Modal */}
       {showAddSource && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#141418]/45 p-4 backdrop-blur-[2px]">
           <Card className="w-full max-w-lg shadow-xl">
             <CardHeader>
-              <h3 className="text-base font-semibold text-slate-900">
-                Add Annual PR Control Google Spreadsheet
+              <h3 className="text-base font-semibold text-[#141418]">
+                Add Google Spreadsheet
               </h3>
-              <p className="mt-1 text-sm text-slate-500">
-                Select an existing private spreadsheet from Google Drive or
-                paste its Google Sheets URL / Spreadsheet ID.
-              </p>
             </CardHeader>
             <CardContent className="space-y-4">
               {auth.connected && isOnline && (
-                <div className="space-y-2 rounded-md border border-slate-200 bg-slate-50 p-3">
+                <div className="space-y-2 rounded-xl border border-[#eceef2] bg-[#fafbfc] p-3.5">
                   <div className="flex items-center justify-between">
-                    <span className="text-sm font-semibold text-slate-700">
-                      Pick from Connected Google Drive
+                    <span className="text-xs font-medium text-[#525560]">
+                      Pick from Google Drive
                     </span>
                     <button
                       type="button"
                       disabled={loadingDrive}
                       onClick={() => void handleFetchDriveFiles()}
-                      className="text-sm font-medium text-blue-700 hover:underline"
+                      className="text-xs font-medium text-[#1a6df5] hover:underline"
                     >
                       {loadingDrive ? "Loading..." : "Load My Spreadsheets"}
                     </button>
@@ -811,7 +765,7 @@ export function PrControlSourcesPage({
                           setDisplayName(found.name);
                         }
                       }}
-                      className="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5 text-sm"
+                      className="h-9 w-full rounded-lg border border-[#e6e8ee] bg-white px-2.5 text-xs"
                     >
                       <option value="">-- Select a Google Spreadsheet --</option>
                       {driveFiles.map((f) => (
@@ -826,21 +780,21 @@ export function PrControlSourcesPage({
 
               <form onSubmit={handleRegisterSource} className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-slate-700">
-                    Google Spreadsheet URL or ID *
+                  <label className="block text-xs font-medium text-[#525560]">
+                    Spreadsheet URL or ID *
                   </label>
                   <input
                     type="text"
                     required
                     value={sheetInput}
                     onChange={(e) => setSheetInput(e.target.value)}
-                    placeholder="https://docs.google.com/spreadsheets/d/1BxiMVs.../edit"
-                    className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-sm"
+                    placeholder="https://docs.google.com/spreadsheets/d/..."
+                    className="mt-1 h-10 w-full rounded-xl border border-[#e6e8ee] px-3 font-mono text-xs"
                   />
                 </div>
                 <div className="grid gap-3 sm:grid-cols-3">
                   <div className="sm:col-span-2">
-                    <label className="block text-sm font-medium text-slate-700">
+                    <label className="block text-xs font-medium text-[#525560]">
                       Display Name *
                     </label>
                     <input
@@ -849,11 +803,11 @@ export function PrControlSourcesPage({
                       value={displayName}
                       onChange={(e) => setDisplayName(e.target.value)}
                       placeholder="e.g. PR Control 2027"
-                      className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                      className="mt-1 h-10 w-full rounded-xl border border-[#e6e8ee] px-3 text-sm"
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-slate-700">
+                    <label className="block text-xs font-medium text-[#525560]">
                       Control Year *
                     </label>
                     <input
@@ -863,13 +817,13 @@ export function PrControlSourcesPage({
                       max={2099}
                       value={controlYear}
                       onChange={(e) => setControlYear(e.target.value)}
-                      className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                      className="mt-1 h-10 w-full rounded-xl border border-[#e6e8ee] px-3 text-sm"
                     />
                   </div>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-slate-700">
-                    Lifecycle Status
+                  <label className="block text-xs font-medium text-[#525560]">
+                    Status
                   </label>
                   <select
                     value={sourceStatus}
@@ -878,9 +832,9 @@ export function PrControlSourcesPage({
                         e.target.value as "active" | "archived" | "future"
                       )
                     }
-                    className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
+                    className="mt-1 h-10 w-full rounded-xl border border-[#e6e8ee] bg-white px-3 text-sm"
                   >
-                    <option value="active">Active</option>
+                    <option value="active">Active (Auto-sync)</option>
                     <option value="archived">Archived</option>
                     <option value="future">Future</option>
                   </select>
@@ -889,15 +843,15 @@ export function PrControlSourcesPage({
                   <button
                     type="button"
                     onClick={() => setShowAddSource(false)}
-                    className="rounded-md border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700"
+                    className="h-9 rounded-full border border-[#e6e8ee] bg-white px-4 text-xs font-medium text-[#525560]"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    className="rounded-full bg-[#141418] px-4 py-2 text-sm font-medium text-white hover:bg-[#24242c]"
+                    className="h-9 rounded-full bg-[#1a6df5] px-5 text-xs font-medium text-white hover:bg-[#1456cc]"
                   >
-                    Save Spreadsheet Source
+                    Save Spreadsheet
                   </button>
                 </div>
               </form>
@@ -908,34 +862,27 @@ export function PrControlSourcesPage({
 
       {/* Worksheet & Column Mapping Modal */}
       {mappingSource && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#141418]/45 p-4 backdrop-blur-[2px]">
           <Card className="w-full max-w-lg shadow-xl">
             <CardHeader>
-              <h3 className="text-base font-semibold text-slate-900">
-                Configure Worksheet &amp; Column Mapping
+              <h3 className="text-base font-semibold text-[#141418]">
+                Map Columns — {mappingSource.source.displayName}
               </h3>
-              <p className="mt-1 text-sm text-slate-500">
-                {mappingSource.source.displayName} (ID:{" "}
-                <span className="font-mono">
-                  {mappingSource.source.spreadsheetId}
-                </span>
-                )
-              </p>
             </CardHeader>
             <CardContent>
               <form onSubmit={handleSaveMapping} className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-slate-700">
+                  <label className="block text-xs font-medium text-[#525560]">
                     Worksheet / Tab Name *{" "}
                     {loadingTabs && (
-                      <span className="text-blue-600">(fetching tabs...)</span>
+                      <span className="text-[#1a6df5]">(loading...)</span>
                     )}
                   </label>
                   {availableTabs.length > 0 ? (
                     <select
                       value={tabName}
                       onChange={(e) => setTabName(e.target.value)}
-                      className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
+                      className="mt-1 h-10 w-full rounded-xl border border-[#e6e8ee] bg-white px-3 text-sm"
                     >
                       {availableTabs.map((t) => (
                         <option key={t} value={t}>
@@ -949,15 +896,15 @@ export function PrControlSourcesPage({
                       required
                       value={tabName}
                       onChange={(e) => setTabName(e.target.value)}
-                      placeholder="e.g. Sheet1 or PR Control"
-                      className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                      placeholder="e.g. Progress Tracker"
+                      className="mt-1 h-10 w-full rounded-xl border border-[#e6e8ee] px-3 text-sm"
                     />
                   )}
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-sm font-medium text-slate-700">
+                    <label className="block text-xs font-medium text-[#525560]">
                       Header Row #
                     </label>
                     <input
@@ -965,11 +912,11 @@ export function PrControlSourcesPage({
                       min={1}
                       value={headerRow}
                       onChange={(e) => setHeaderRow(e.target.value)}
-                      className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                      className="mt-1 h-10 w-full rounded-xl border border-[#e6e8ee] px-3 text-sm"
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-slate-700">
+                    <label className="block text-xs font-medium text-[#525560]">
                       Data Start Row #
                     </label>
                     <input
@@ -977,14 +924,14 @@ export function PrControlSourcesPage({
                       min={1}
                       value={dataStartRow}
                       onChange={(e) => setDataStartRow(e.target.value)}
-                      className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                      className="mt-1 h-10 w-full rounded-xl border border-[#e6e8ee] px-3 text-sm"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                   <div>
-                    <label className="block text-sm font-medium text-slate-700">
+                    <label className="block text-xs font-medium text-[#525560]">
                       Date Col
                     </label>
                     <input
@@ -992,11 +939,11 @@ export function PrControlSourcesPage({
                       value={dateCol}
                       onChange={(e) => setDateCol(e.target.value)}
                       placeholder="B"
-                      className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-sm uppercase"
+                      className="mt-1 h-10 w-full rounded-xl border border-[#e6e8ee] px-3 font-mono text-sm uppercase"
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-slate-700">
+                    <label className="block text-xs font-medium text-[#525560]">
                       PR Number Col *
                     </label>
                     <input
@@ -1005,11 +952,11 @@ export function PrControlSourcesPage({
                       value={prCol}
                       onChange={(e) => setPrCol(e.target.value)}
                       placeholder="C"
-                      className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-sm uppercase"
+                      className="mt-1 h-10 w-full rounded-xl border border-[#e6e8ee] px-3 font-mono text-sm uppercase"
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-slate-700">
+                    <label className="block text-xs font-medium text-[#525560]">
                       Project Title Col
                     </label>
                     <input
@@ -1017,11 +964,11 @@ export function PrControlSourcesPage({
                       value={particularsCol}
                       onChange={(e) => setParticularsCol(e.target.value)}
                       placeholder="D"
-                      className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-sm uppercase"
+                      className="mt-1 h-10 w-full rounded-xl border border-[#e6e8ee] px-3 font-mono text-sm uppercase"
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-slate-700">
+                    <label className="block text-xs font-medium text-[#525560]">
                       End User Col
                     </label>
                     <input
@@ -1029,11 +976,11 @@ export function PrControlSourcesPage({
                       value={officeCol}
                       onChange={(e) => setOfficeCol(e.target.value)}
                       placeholder="E"
-                      className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-sm uppercase"
+                      className="mt-1 h-10 w-full rounded-xl border border-[#e6e8ee] px-3 font-mono text-sm uppercase"
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-slate-700">
+                    <label className="block text-xs font-medium text-[#525560]">
                       ABC (Amount) Col
                     </label>
                     <input
@@ -1041,7 +988,7 @@ export function PrControlSourcesPage({
                       value={amountCol}
                       onChange={(e) => setAmountCol(e.target.value)}
                       placeholder="F"
-                      className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-sm uppercase"
+                      className="mt-1 h-10 w-full rounded-xl border border-[#e6e8ee] px-3 font-mono text-sm uppercase"
                     />
                   </div>
                 </div>
@@ -1050,13 +997,13 @@ export function PrControlSourcesPage({
                   <button
                     type="button"
                     onClick={() => setMappingSource(null)}
-                    className="rounded-md border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700"
+                    className="h-9 rounded-full border border-[#e6e8ee] bg-white px-4 text-xs font-medium text-[#525560]"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    className="rounded-full bg-[#141418] px-4 py-2 text-sm font-medium text-white hover:bg-[#24242c]"
+                    className="h-9 rounded-full bg-[#1a6df5] px-5 text-xs font-medium text-white hover:bg-[#1456cc]"
                   >
                     Save Mapping
                   </button>

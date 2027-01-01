@@ -494,12 +494,17 @@ pub fn record_movement(
 
     if destination.is_empty() {
         return Err(DbError::Validation(
-            "Destination office or location is required.".to_string(),
+            "Destination office or supplier is required.".to_string(),
         ));
     }
-    if received_by.is_empty() {
+    if movement_type == "OUT" && released_by.is_empty() {
         return Err(DbError::Validation(
-            "Received by (responsible person) is required.".to_string(),
+            "Released By is required when recording an OUT movement.".to_string(),
+        ));
+    }
+    if movement_type == "IN" && received_by.is_empty() {
+        return Err(DbError::Validation(
+            "Received By is required when recording an IN movement.".to_string(),
         ));
     }
 
@@ -512,6 +517,30 @@ pub fn record_movement(
         .map(str::trim)
         .filter(|s| !s.is_empty())
         .map(String::from);
+
+    let effective_holder = if movement_type == "IN" {
+        received_by.clone()
+    } else if !received_by.is_empty() {
+        received_by.clone()
+    } else {
+        destination.clone()
+    };
+
+    let effective_location = if movement_type == "IN" {
+        origin.clone()
+    } else {
+        destination.clone()
+    };
+
+    let actor = if !recorded_by.is_empty() {
+        recorded_by.clone()
+    } else if !released_by.is_empty() {
+        released_by.clone()
+    } else if !received_by.is_empty() {
+        received_by.clone()
+    } else {
+        "BAC Staff".to_string()
+    };
 
     let tx = conn.transaction()?;
 
@@ -540,7 +569,7 @@ pub fn record_movement(
             released_by,
             received_by,
             remarks,
-            if recorded_by.is_empty() { "BAC Staff".to_string() } else { recorded_by.clone() },
+            actor,
             now
         ],
     )?;
@@ -552,7 +581,7 @@ pub fn record_movement(
              status = ?3,
              updated_at = ?4
          WHERE id = ?5",
-        params![destination, received_by, new_status, now, input.document_id],
+        params![effective_location, effective_holder, new_status, now, input.document_id],
     )?;
 
     append_audit_log(
@@ -560,7 +589,7 @@ pub fn record_movement(
         "movement",
         &movement_id,
         &format!("record_{}", new_status),
-        if recorded_by.is_empty() { "BAC Staff" } else { &recorded_by },
+        &actor,
         Some(&format!("{} -> {} ({})", origin, destination, movement_type)),
     )?;
 

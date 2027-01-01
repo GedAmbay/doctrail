@@ -974,45 +974,84 @@ pub fn apply_sheet_rows(
             let amount_changed =
                 incoming_amount.is_some() && amounts_differ(incoming_amount, existing.amount);
 
-            if office_changed || particulars_changed || amount_changed {
-                // Never silently overwrite — flag for user review!
-                tx.execute(
-                    "DELETE FROM sync_change_reviews WHERE document_id = ?1 AND status = 'pending'",
-                    params![existing.id],
-                )?;
+            let has_existing_info = !existing.requesting_office.trim().is_empty()
+                || !existing.particulars.trim().is_empty()
+                || existing.amount.is_some();
 
-                tx.execute(
-                    "INSERT INTO sync_change_reviews (
-                        id, document_id, source_id, sync_log_id, pr_number, source_row_reference,
-                        incoming_requesting_office, incoming_particulars, incoming_amount,
-                        current_requesting_office, current_particulars, current_amount,
-                        status, created_at
-                    ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, 'pending', ?13)",
-                    params![
-                        Uuid::new_v4().to_string(),
-                        existing.id,
-                        source.id,
-                        sync_log_id,
-                        existing.pr_number,
-                        row_ref,
-                        if incoming_office.is_empty() {
-                            existing.requesting_office.clone()
-                        } else {
-                            incoming_office
-                        },
-                        if incoming_particulars.is_empty() {
-                            existing.particulars.clone()
-                        } else {
-                            incoming_particulars
-                        },
-                        incoming_amount.or(existing.amount),
-                        existing.requesting_office,
-                        existing.particulars,
-                        existing.amount,
-                        now
-                    ],
-                )?;
-                changes_flagged += 1;
+            if office_changed || particulars_changed || amount_changed {
+                let next_office = if incoming_office.is_empty() {
+                    existing.requesting_office.clone()
+                } else {
+                    incoming_office.clone()
+                };
+                let next_particulars = if incoming_particulars.is_empty() {
+                    existing.particulars.clone()
+                } else {
+                    incoming_particulars.clone()
+                };
+                let next_amount = incoming_amount.or(existing.amount);
+
+                if !has_existing_info {
+                    // First time details are filled in for a previously blank PR row — populate directly
+                    tx.execute(
+                        "UPDATE documents
+                         SET requesting_office = ?1,
+                             particulars = ?2,
+                             amount = ?3,
+                             last_synced_at = ?4,
+                             updated_at = ?4
+                         WHERE id = ?5",
+                        params![next_office, next_particulars, next_amount, now, existing.id],
+                    )?;
+                } else {
+                    // Never silently overwrite existing info — check if an identical pending review already exists
+                    let same_pending_exists: bool = tx
+                        .query_row(
+                            "SELECT EXISTS(
+                                SELECT 1 FROM sync_change_reviews
+                                WHERE document_id = ?1
+                                  AND status = 'pending'
+                                  AND incoming_requesting_office = ?2
+                                  AND incoming_particulars = ?3
+                                  AND COALESCE(incoming_amount, -1) = COALESCE(?4, -1)
+                             )",
+                            params![existing.id, next_office, next_particulars, next_amount],
+                            |r| r.get(0),
+                        )
+                        .unwrap_or(false);
+
+                    if !same_pending_exists {
+                        tx.execute(
+                            "DELETE FROM sync_change_reviews WHERE document_id = ?1 AND status = 'pending'",
+                            params![existing.id],
+                        )?;
+
+                        tx.execute(
+                            "INSERT INTO sync_change_reviews (
+                                id, document_id, source_id, sync_log_id, pr_number, source_row_reference,
+                                incoming_requesting_office, incoming_particulars, incoming_amount,
+                                current_requesting_office, current_particulars, current_amount,
+                                status, created_at
+                            ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, 'pending', ?13)",
+                            params![
+                                Uuid::new_v4().to_string(),
+                                existing.id,
+                                source.id,
+                                sync_log_id,
+                                existing.pr_number,
+                                row_ref,
+                                next_office,
+                                next_particulars,
+                                next_amount,
+                                existing.requesting_office,
+                                existing.particulars,
+                                existing.amount,
+                                now
+                            ],
+                        )?;
+                        changes_flagged += 1;
+                    }
+                }
             } else {
                 tx.execute(
                     "UPDATE documents SET last_synced_at = ?1 WHERE id = ?2",
@@ -1237,6 +1276,13 @@ pub fn sync_google_sheet_source(
         offline: false,
         message,
     })
+}
+
+/// Opens a Google Spreadsheet in the user's default browser by its immutable Spreadsheet ID.
+pub fn open_spreadsheet_in_browser(spreadsheet_id: &str) -> Result<(), String> {
+    let id = extract_spreadsheet_id(spreadsheet_id)?;
+    let url = format!("https://docs.google.com/spreadsheets/d/{id}/edit");
+    open_system_browser(&url)
 }
 
 /// Automatically synchronizes all `active` Google Sheets sources that have an

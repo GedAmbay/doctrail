@@ -45,7 +45,7 @@ export function MovementHistoryPage({
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search PR no., office, origin, destination..."
+            placeholder="Search..."
             className="h-10 w-full rounded-md border border-slate-200 bg-white pr-3 pl-8.5 text-sm"
           />
         </div>

@@ -32,6 +32,7 @@ export function AppShell({
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-2xl bg-[#f5f6f8]">
         <Header
           currentItem={currentItem}
+          onSelectSection={onSelectSection}
           isOnline={isOnline}
           appStatus={appStatus}
         />

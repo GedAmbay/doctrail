@@ -4,7 +4,6 @@ import {
   ArrowUpDown,
   Building2,
   Calendar,
-  Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -49,15 +48,6 @@ const MONTHS = [
   "November",
   "December",
 ];
-
-const STATUS_LABELS: Record<string, string> = {
-  "": "Active Registry",
-  pending: "Pending Review",
-  in: "Received in BAC",
-  out: "Released / Out",
-  completed: "Completed",
-  attention: "Needs Attention",
-};
 
 export function DocumentsPage({
   initialStatus = "",
@@ -161,7 +151,7 @@ export function DocumentsPage({
                   setSearch(e.target.value);
                   setPage(1);
                 }}
-                placeholder="Search PR no., office, title, holder..."
+                placeholder="Search..."
                 className="h-10 w-full rounded-xl border border-[#e6e8ee] bg-white pr-3.5 pl-10 text-sm text-[#141418] placeholder:text-[#9ca0ac]"
               />
             </div>
@@ -226,22 +216,12 @@ export function DocumentsPage({
         </div>
 
         {error && (
-          <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs text-[#1a6df5]">
+          <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs text-rose-700">
             {error}
           </div>
         )}
 
-        {/* Sub-bar matching "24 files" / "In Discussion" in reference */}
-        <div className="flex items-center justify-between px-1 text-sm">
-          <span className="font-medium text-[#757a88] tabular-nums">
-            {data.total} {data.total === 1 ? "document" : "documents"}
-          </span>
-          <span className="font-medium text-[#1a6df5]">
-            {STATUS_LABELS[status] ?? status}
-          </span>
-        </div>
-
-        {/* Reference-styled White Table Card */}
+        {/* White Table Card */}
         <Card className="overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
@@ -251,11 +231,8 @@ export function DocumentsPage({
                     <button
                       type="button"
                       onClick={() => handleSort("prNumber")}
-                      className="inline-flex items-center gap-2 hover:text-[#141418]"
+                      className="inline-flex items-center gap-1 hover:text-[#141418]"
                     >
-                      <span className="flex h-4 w-4 items-center justify-center rounded-full border border-[#d8dbe3] bg-white text-[#8c909c]">
-                        <Check className="h-2.5 w-2.5" />
-                      </span>
                       Title
                       <ArrowUpDown className="h-3 w-3 opacity-60" />
                     </button>
@@ -313,11 +290,7 @@ export function DocumentsPage({
                       <span className="font-medium text-[#141418]">
                         Google Sheets
                       </span>{" "}
-                      or click{" "}
-                      <span className="font-medium text-[#141418]">
-                        Register PR
-                      </span>{" "}
-                      to add one manually.
+                      to import PR records.
                     </td>
                   </tr>
                 ) : (
@@ -339,28 +312,16 @@ export function DocumentsPage({
                         )}
                       >
                         <td className="py-3.5 pl-5 pr-3">
-                          <div className="flex items-start gap-3">
-                            <span
-                              className={cn(
-                                "mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-colors",
-                                isSelected
-                                  ? "border-[#1a6df5] bg-[#eff6ff] text-[#1a6df5]"
-                                  : "border-[#e2e4ec] bg-white text-[#9ca0ac] group-hover:border-[#cfd3df]"
-                              )}
-                            >
-                              <Check className="h-3 w-3" />
-                            </span>
-                            <div className="min-w-0">
-                              <p className="max-w-[460px] truncate text-[14px] font-medium text-[#141418] 2xl:max-w-[640px]">
-                                {doc.particulars || doc.requestingOffice || "Untitled PR"}
-                              </p>
-                              <p className="mt-0.5 font-mono text-xs text-[#8c909c] tabular-nums">
-                                {doc.prNumber}
-                                {doc.requestingOffice
-                                  ? ` · ${doc.requestingOffice}`
-                                  : ""}
-                              </p>
-                            </div>
+                          <div className="min-w-0">
+                            <p className="max-w-[460px] truncate text-[14px] font-medium text-[#141418] 2xl:max-w-[640px]">
+                              {doc.particulars || doc.requestingOffice || "Untitled PR"}
+                            </p>
+                            <p className="mt-0.5 font-mono text-xs text-[#8c909c] tabular-nums">
+                              {doc.prNumber}
+                              {doc.requestingOffice
+                                ? ` · ${doc.requestingOffice}`
+                                : ""}
+                            </p>
                           </div>
                         </td>
                         <td className="px-3 py-4 whitespace-nowrap">
@@ -415,13 +376,13 @@ export function DocumentsPage({
 
       {/* Right Contextual Inspector Panel (matching reference design) */}
       <div className="relative hidden shrink-0 lg:block">
-        {/* Floating dark circular toggle button perched on left edge */}
+        {/* Floating circular toggle button perched on left edge */}
         <button
           type="button"
           onClick={() => setInspectorOpen((prev) => !prev)}
           title={inspectorOpen ? "Collapse inspector" : "Expand inspector"}
           className={cn(
-            "absolute top-12 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-[#141418] text-white shadow-md transition-all hover:bg-[#24242c]",
+            "inspector-toggle absolute top-12 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-[#141418] text-white shadow-md transition-all hover:bg-[#24242c]",
             inspectorOpen ? "-left-4" : "right-0"
           )}
         >

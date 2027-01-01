@@ -7,10 +7,13 @@ import {
   FileSpreadsheet,
   FileText,
   LayoutDashboard,
+  Moon,
   ScanBarcode,
   Settings,
+  Sun,
 } from "lucide-react";
 import type { AppStatus, NavSectionId } from "@/types/navigation";
+import { useTheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
 interface SidebarLink {
@@ -44,6 +47,7 @@ export function Sidebar({
   isOnline,
 }: SidebarProps) {
   const [collapsed, setCollapsed] = useState(false);
+  const { theme, toggleTheme } = useTheme();
 
   const isDocumentsActive =
     activeSection === "documents" ||
@@ -166,7 +170,7 @@ export function Sidebar({
         <div
           className={cn(
             "flex items-center justify-between px-3.5 pt-1.5",
-            collapsed && "justify-center px-0"
+            collapsed && "flex-col justify-center gap-1 px-0"
           )}
         >
           {!collapsed && (
@@ -180,18 +184,41 @@ export function Sidebar({
               {isOnline ? "Online" : "Offline"}
             </span>
           )}
-          <button
-            type="button"
-            onClick={() => setCollapsed((prev) => !prev)}
-            title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            className="rounded-lg p-1.5 text-[#636574] transition-colors hover:bg-[#1c1c23] hover:text-white"
-          >
-            {collapsed ? (
-              <ChevronsRight className="h-4 w-4" />
-            ) : (
-              <ChevronsLeft className="h-4 w-4" />
-            )}
-          </button>
+          <div className="flex items-center gap-0.5">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              title={
+                theme === "dark"
+                  ? "Switch to Light Mode"
+                  : "Switch to Dark Mode"
+              }
+              aria-label={
+                theme === "dark"
+                  ? "Switch to Light Mode"
+                  : "Switch to Dark Mode"
+              }
+              className="rounded-lg p-1.5 text-[#8e909e] transition-colors hover:bg-[#1c1c23] hover:text-white"
+            >
+              {theme === "dark" ? (
+                <Sun className="h-4 w-4 text-amber-400" />
+              ) : (
+                <Moon className="h-4 w-4" />
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => setCollapsed((prev) => !prev)}
+              title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+              className="rounded-lg p-1.5 text-[#636574] transition-colors hover:bg-[#1c1c23] hover:text-white"
+            >
+              {collapsed ? (
+                <ChevronsRight className="h-4 w-4" />
+              ) : (
+                <ChevronsLeft className="h-4 w-4" />
+              )}
+            </button>
+          </div>
         </div>
       </div>
     </aside>

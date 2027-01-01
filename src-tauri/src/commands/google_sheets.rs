@@ -105,6 +105,11 @@ pub fn sync_all_active_sources(db: State<'_, Database>) -> Result<AutoSyncSummar
 }
 
 #[tauri::command]
+pub fn open_spreadsheet_in_browser(spreadsheet_id: String) -> Result<(), String> {
+    google_sheets::open_spreadsheet_in_browser(&spreadsheet_id)
+}
+
+#[tauri::command]
 pub fn list_pending_change_reviews(
     db: State<'_, Database>,
 ) -> Result<Vec<SyncChangeReviewItem>, String> {

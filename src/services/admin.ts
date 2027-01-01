@@ -87,6 +87,19 @@ export async function deleteAppLocation(locationId: string): Promise<void> {
   await invoke("delete_app_location", { locationId });
 }
 
+export async function listBacStaff(): Promise<string[]> {
+  if (!isTauriRuntime()) return [];
+  return invoke<string[]>("list_bac_staff");
+}
+
+export async function addBacStaff(name: string): Promise<string[]> {
+  return invoke<string[]>("add_bac_staff", { name });
+}
+
+export async function removeBacStaff(name: string): Promise<string[]> {
+  return invoke<string[]>("remove_bac_staff", { name });
+}
+
 export async function getAutoBackupEnabled(): Promise<boolean> {
   if (!isTauriRuntime()) return true;
   return invoke<boolean>("get_auto_backup_enabled");
