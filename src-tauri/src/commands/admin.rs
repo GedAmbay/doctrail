@@ -79,6 +79,15 @@ pub fn list_audit_logs(db: State<'_, Database>, limit: Option<i64>) -> Result<Ve
 }
 
 #[tauri::command]
+pub fn prune_audit_logs(
+    db: State<'_, Database>,
+    older_than_days: Option<i64>,
+) -> Result<i64, String> {
+    db.with_conn(|conn| admin_repo::prune_audit_logs(conn, older_than_days.unwrap_or(90)))
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
 pub fn list_app_locations(db: State<'_, Database>) -> Result<Vec<Location>, String> {
     db.with_conn(|conn| list_locations(conn))
         .map_err(|e| e.to_string())

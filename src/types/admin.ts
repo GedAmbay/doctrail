@@ -12,6 +12,13 @@ export interface OfficeMonthBucket {
   count: number;
 }
 
+export interface OfficeTurnaround {
+  office: string;
+  holdingNow: number;
+  avgDaysToReturn: number | null;
+  completedTrips: number;
+}
+
 export interface ReportsSummary {
   byYear: CountBucket[];
   byOffice: CountBucket[];
@@ -21,6 +28,7 @@ export interface ReportsSummary {
   documentsOutside: DocumentRecord[];
   outsideRemarks: Record<string, string>;
   movementsInRange: MovementHistoryItem[];
+  turnaroundByOffice: OfficeTurnaround[];
 }
 
 export interface UserRecord {

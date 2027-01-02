@@ -24,6 +24,7 @@ export async function getReportsSummary(params?: {
       documentsOutside: [],
       outsideRemarks: {},
       movementsInRange: [],
+      turnaroundByOffice: [],
     };
   }
   return invoke<ReportsSummary>("get_reports_summary", {
@@ -70,6 +71,11 @@ export async function resetUserPassword(
 export async function listAuditLogs(limit = 100): Promise<AuditLogRecord[]> {
   if (!isTauriRuntime()) return [];
   return invoke<AuditLogRecord[]>("list_audit_logs", { limit });
+}
+
+export async function pruneAuditLogs(olderThanDays = 90): Promise<number> {
+  if (!isTauriRuntime()) return 0;
+  return invoke<number>("prune_audit_logs", { olderThanDays });
 }
 
 export async function listAppLocations(): Promise<LocationRecord[]> {

@@ -1,8 +1,22 @@
 import { useCallback, useEffect, useState } from "react";
-import { MapPin, Plus, Save, Trash2, Users } from "lucide-react";
+import {
+  CheckCircle2,
+  Download,
+  Loader2,
+  MapPin,
+  Plus,
+  RefreshCw,
+  Save,
+  Trash2,
+  Users,
+} from "lucide-react";
+import { getVersion } from "@tauri-apps/api/app";
+import { check, type Update } from "@tauri-apps/plugin-updater";
+import { relaunch } from "@tauri-apps/plugin-process";
 import { Card, CardContent, CardHeader } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { FloatingInput } from "@/components/ui/FloatingField";
+import { isTauriRuntime } from "@/services/tauri";
 import {
   addBacStaff,
   createAppLocation,
@@ -29,6 +43,86 @@ export function SettingsPage() {
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  // App Updates state
+  const [appVersion, setAppVersion] = useState("0.1.0");
+  const [checkingUpdate, setCheckingUpdate] = useState(false);
+  const [installingUpdate, setInstallingUpdate] = useState(false);
+  const [downloadProgress, setDownloadProgress] = useState<number | null>(null);
+  const [availableUpdate, setAvailableUpdate] = useState<Update | null>(null);
+  const [updateStatus, setUpdateStatus] = useState<string | null>(null);
+  const [updateError, setUpdateError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isTauriRuntime()) return;
+    getVersion()
+      .then(setAppVersion)
+      .catch(() => {});
+  }, []);
+
+  const handleCheckForUpdates = async () => {
+    if (!isTauriRuntime()) {
+      setUpdateError("Update checks are only available in the desktop app.");
+      return;
+    }
+    setCheckingUpdate(true);
+    setUpdateError(null);
+    setUpdateStatus(null);
+    setAvailableUpdate(null);
+    try {
+      const update = await check();
+      if (update) {
+        setAvailableUpdate(update);
+        setUpdateStatus(`Version ${update.version} is available.`);
+      } else {
+        setUpdateStatus("DocTrail is up to date.");
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      setUpdateError(
+        msg.toLowerCase().includes("network") ||
+          msg.toLowerCase().includes("dns") ||
+          msg.toLowerCase().includes("connect")
+          ? "Unable to reach the update server. Check your internet connection and try again."
+          : `Could not check for updates: ${msg}`
+      );
+    } finally {
+      setCheckingUpdate(false);
+    }
+  };
+
+  const handleInstallUpdate = async () => {
+    if (!availableUpdate) return;
+    setInstallingUpdate(true);
+    setUpdateError(null);
+    setDownloadProgress(0);
+    try {
+      let downloaded = 0;
+      let contentLength = 0;
+      await availableUpdate.downloadAndInstall((event) => {
+        if (event.event === "Started") {
+          contentLength = event.data.contentLength ?? 0;
+          downloaded = 0;
+          setDownloadProgress(0);
+        } else if (event.event === "Progress") {
+          downloaded += event.data.chunkLength;
+          if (contentLength > 0) {
+            setDownloadProgress(
+              Math.min(100, Math.round((downloaded / contentLength) * 100))
+            );
+          }
+        } else if (event.event === "Finished") {
+          setDownloadProgress(100);
+        }
+      });
+      await relaunch();
+    } catch (err) {
+      setUpdateError(
+        err instanceof Error ? err.message : "Failed to install update."
+      );
+      setInstallingUpdate(false);
+    }
+  };
 
   const loadAll = useCallback(async () => {
     try {
@@ -313,6 +407,100 @@ export function SettingsPage() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Software Updates */}
+      <Card className="overflow-hidden">
+        <CardHeader className="flex flex-wrap items-center justify-between gap-3 bg-[#fafbfc]">
+          <div className="flex items-center gap-2">
+            <RefreshCw className="h-4 w-4 text-[#757a88]" />
+            <div>
+              <h3 className="text-[15px] font-semibold text-[#141418]">
+                Software Updates
+              </h3>
+              <p className="text-xs text-[#757a88]">
+                Installed version: <span className="font-mono font-medium">v{appVersion}</span>
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => void handleCheckForUpdates()}
+            disabled={checkingUpdate || installingUpdate}
+            className="inline-flex h-9 items-center gap-2 rounded-full border border-[#e6e8ee] bg-white px-4 text-xs font-semibold text-[#141418] transition hover:bg-[#f7f8fa] disabled:opacity-50"
+          >
+            {checkingUpdate ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <RefreshCw className="h-3.5 w-3.5" />
+            )}
+            {checkingUpdate ? "Checking..." : "Check for Updates"}
+          </button>
+        </CardHeader>
+        <CardContent className="space-y-3 p-5">
+          <p className="text-xs text-[#757a88]">
+            Updates install safely in-place without affecting your local database
+            or backups. Internet is only required when checking for or downloading
+            a new version.
+          </p>
+
+          {updateError && (
+            <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-700">
+              {updateError}
+            </div>
+          )}
+
+          {updateStatus && !availableUpdate && (
+            <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-medium text-emerald-800">
+              <CheckCircle2 className="h-4 w-4 shrink-0" />
+              <span>{updateStatus}</span>
+            </div>
+          )}
+
+          {availableUpdate && (
+            <div className="space-y-3 rounded-xl border border-blue-200 bg-blue-50/50 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="text-sm font-semibold text-[#141418]">
+                    DocTrail v{availableUpdate.version} is available
+                  </p>
+                  {availableUpdate.body && (
+                    <p className="mt-1 whitespace-pre-line text-xs text-[#525560]">
+                      {availableUpdate.body}
+                    </p>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void handleInstallUpdate()}
+                  disabled={installingUpdate}
+                  className="inline-flex h-9 items-center gap-2 rounded-full bg-[#1a6df5] px-4 text-xs font-semibold text-white transition hover:bg-[#1456cc] disabled:opacity-50"
+                >
+                  {installingUpdate ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Download className="h-3.5 w-3.5" />
+                  )}
+                  {installingUpdate
+                    ? downloadProgress !== null
+                      ? `Downloading (${downloadProgress}%)...`
+                      : "Installing..."
+                    : "Download & Install"}
+                </button>
+              </div>
+
+              {installingUpdate && downloadProgress !== null && (
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-blue-100">
+                  <div
+                    className="h-full bg-[#1a6df5] transition-all duration-150"
+                    style={{ width: `${downloadProgress}%` }}
+                  />
+                </div>
+              )}
+            </div>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }

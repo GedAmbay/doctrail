@@ -29,6 +29,12 @@
   },
   "bundle": {
     "active": true,
+    "createUpdaterArtifacts": true,
+    "publisher": "MiCodes",
+    "copyright": "Copyright (c) 2027 MiCodes",
+    "category": "Productivity",
+    "shortDescription": "Document Tracking System for the Bids and Awards Committee (BAC) Office",
+    "longDescription": "DocTrail is a standalone Windows desktop application for tracking Purchase Requests, barcode scanning, tracking-slip printing, and Google Sheets PR Control synchronization.",
     "targets": [
       "msi",
       "nsis"
@@ -38,6 +44,22 @@
       "icons/128x128.png",
       "icons/128x128@2x.png",
       "icons/icon.ico"
-    ]
+    ],
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser"
+      }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDk5ODRERUREOEY4RUM2QTIKUldTaXhvNlAzZDZFbVRmRTRhMmFRY3h3azZ0TUVkbVVDZGVVREp1ZGE2Rkk1SkZyZU5qcW1XSUQK",
+      "endpoints": [
+        "https://github.com/GedAmbay/doctrail/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
   }
 }

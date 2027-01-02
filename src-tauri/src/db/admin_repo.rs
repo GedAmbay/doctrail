@@ -2,7 +2,7 @@ use std::collections::HashMap;
 
 use argon2::password_hash::{PasswordHash, PasswordHasher, PasswordVerifier, SaltString};
 use argon2::Argon2;
-use chrono::Utc;
+use chrono::{DateTime, NaiveDateTime, Utc};
 use rusqlite::{params, Connection};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
@@ -30,6 +30,15 @@ pub struct OfficeMonthBucket {
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
+pub struct OfficeTurnaround {
+    pub office: String,
+    pub holding_now: i64,
+    pub avg_days_to_return: Option<f64>,
+    pub completed_trips: i64,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct ReportsSummary {
     pub by_year: Vec<CountBucket>,
     pub by_office: Vec<CountBucket>,
@@ -39,6 +48,7 @@ pub struct ReportsSummary {
     pub documents_outside: Vec<Document>,
     pub outside_remarks: HashMap<String, String>,
     pub movements_in_range: Vec<MovementHistoryItem>,
+    pub turnaround_by_office: Vec<OfficeTurnaround>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -176,6 +186,31 @@ pub fn toggle_user_active(
     is_active: bool,
     actor: &str,
 ) -> Result<(), DbError> {
+    if !is_active {
+        let target: Option<(String, i32)> = conn
+            .query_row(
+                "SELECT role, is_active FROM users WHERE id = ?1",
+                params![user_id],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .ok();
+
+        if let Some((role, currently_active)) = target {
+            if role.eq_ignore_ascii_case("admin") && currently_active == 1 {
+                let active_admins: i64 = conn.query_row(
+                    "SELECT COUNT(*) FROM users WHERE LOWER(role) = 'admin' AND is_active = 1",
+                    [],
+                    |r| r.get(0),
+                )?;
+                if active_admins <= 1 {
+                    return Err(DbError::Validation(
+                        "Cannot deactivate the last active administrator account.".to_string(),
+                    ));
+                }
+            }
+        }
+    }
+
     let now = Utc::now().to_rfc3339();
     let tx = conn.transaction()?;
     tx.execute(
@@ -310,6 +345,20 @@ pub fn list_audit_logs(conn: &Connection, limit: i64) -> Result<Vec<AuditLog>, D
     Ok(items)
 }
 
+pub fn prune_audit_logs(conn: &Connection, older_than_days: i64) -> Result<i64, DbError> {
+    let days = older_than_days.max(0);
+    let deleted = if days == 0 {
+        conn.execute("DELETE FROM audit_logs WHERE action = 'login'", [])?
+    } else {
+        let cutoff = (Utc::now() - chrono::Duration::days(days)).to_rfc3339();
+        conn.execute(
+            "DELETE FROM audit_logs WHERE created_at < ?1",
+            params![cutoff],
+        )?
+    };
+    Ok(deleted as i64)
+}
+
 pub fn create_location(
     conn: &mut Connection,
     input: CreateLocationInput,
@@ -366,36 +415,62 @@ pub fn get_reports_summary(
     date_from: Option<&str>,
     date_to: Option<&str>,
 ) -> Result<ReportsSummary, DbError> {
-    let by_year = query_buckets(
+    let from_val = date_from
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .unwrap_or("2000-01-01");
+    let to_val = date_to
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .unwrap_or("2099-12-31");
+
+    let by_year = query_buckets_in_range(
         conn,
         "SELECT CAST(control_year AS TEXT) AS label, COUNT(*) AS cnt
-         FROM documents GROUP BY control_year ORDER BY control_year DESC",
+         FROM documents
+         WHERE substr(created_at, 1, 10) >= ?1 AND substr(created_at, 1, 10) <= ?2
+         GROUP BY control_year ORDER BY control_year DESC",
+        from_val,
+        to_val,
     )?;
-    let by_office = query_buckets(
+    let by_office = query_buckets_in_range(
         conn,
         "SELECT CASE WHEN TRIM(requesting_office) = '' THEN '(Unspecified)' ELSE requesting_office END AS label, COUNT(*) AS cnt
-         FROM documents GROUP BY label ORDER BY cnt DESC, label ASC LIMIT 20",
+         FROM documents
+         WHERE substr(created_at, 1, 10) >= ?1 AND substr(created_at, 1, 10) <= ?2
+         GROUP BY label ORDER BY cnt DESC, label ASC LIMIT 20",
+        from_val,
+        to_val,
     )?;
-    let by_location = query_buckets(
+    let by_location = query_buckets_in_range(
         conn,
         "SELECT CASE WHEN TRIM(current_location_name) = '' THEN '(Unspecified)' ELSE current_location_name END AS label, COUNT(*) AS cnt
-         FROM documents GROUP BY label ORDER BY cnt DESC, label ASC LIMIT 20",
+         FROM documents
+         WHERE substr(created_at, 1, 10) >= ?1 AND substr(created_at, 1, 10) <= ?2
+         GROUP BY label ORDER BY cnt DESC, label ASC LIMIT 20",
+        from_val,
+        to_val,
     )?;
-    let by_status = query_buckets(
+    let by_status = query_buckets_in_range(
         conn,
         "SELECT UPPER(status) AS label, COUNT(*) AS cnt
-         FROM documents GROUP BY status ORDER BY cnt DESC",
+         FROM documents
+         WHERE substr(created_at, 1, 10) >= ?1 AND substr(created_at, 1, 10) <= ?2
+         GROUP BY status ORDER BY cnt DESC",
+        from_val,
+        to_val,
     )?;
 
     let mut office_month_stmt = conn.prepare(
         "SELECT CASE WHEN TRIM(requesting_office) = '' THEN '(Unspecified)' ELSE requesting_office END AS office,
                 control_year, control_month, COUNT(*) AS cnt
          FROM documents
+         WHERE substr(created_at, 1, 10) >= ?1 AND substr(created_at, 1, 10) <= ?2
          GROUP BY office, control_year, control_month
          ORDER BY control_year ASC, control_month ASC, cnt DESC, office ASC",
     )?;
     let by_office_month = office_month_stmt
-        .query_map([], |row| {
+        .query_map(params![from_val, to_val], |row| {
             Ok(OfficeMonthBucket {
                 office: row.get(0)?,
                 year: row.get(1)?,
@@ -431,10 +506,11 @@ pub fn get_reports_summary(
                 status, registered_by, created_at, updated_at
          FROM documents
          WHERE status = 'out'
-         ORDER BY updated_at DESC",
+           AND substr(updated_at, 1, 10) >= ?1 AND substr(updated_at, 1, 10) <= ?2
+         ORDER BY updated_at ASC",
     )?;
     let documents_outside = out_stmt
-        .query_map([], |row| {
+        .query_map(params![from_val, to_val], |row| {
             Ok(Document {
                 id: row.get(0)?,
                 pr_number: row.get(1)?,
@@ -461,8 +537,6 @@ pub fn get_reports_summary(
         })?
         .collect::<Result<Vec<_>, _>>()?;
 
-    let from_val = date_from.unwrap_or("2000-01-01");
-    let to_val = date_to.unwrap_or("2099-12-31");
     let mut mv_stmt = conn.prepare(
         "SELECT m.id, m.document_id, d.pr_number, d.requesting_office,
                 m.movement_type, m.origin, m.destination,
@@ -495,6 +569,90 @@ pub fn get_reports_summary(
         })?
         .collect::<Result<Vec<_>, _>>()?;
 
+    // Compute Turnaround by Office from all non-voided IN/OUT movements
+    let mut trip_stmt = conn.prepare(
+        "SELECT document_id, UPPER(movement_type), origin, destination, created_at
+         FROM movement_logs
+         WHERE is_voided = 0 AND UPPER(movement_type) IN ('IN', 'OUT')
+         ORDER BY document_id ASC, created_at ASC",
+    )?;
+    let trip_rows = trip_stmt
+        .query_map([], |row| {
+            Ok((
+                row.get::<_, String>(0)?,
+                row.get::<_, String>(1)?,
+                row.get::<_, String>(2)?,
+                row.get::<_, String>(3)?,
+                row.get::<_, String>(4)?,
+            ))
+        })?
+        .collect::<Result<Vec<_>, _>>()?;
+
+    // (holding_now, completed_trips, total_days)
+    let mut turnaround_map: HashMap<String, (i64, i64, f64)> = HashMap::new();
+    let mut open_trip: HashMap<String, (String, i64)> = HashMap::new();
+
+    for (doc_id, mtype, origin, destination, created_at) in trip_rows {
+        let Some(ts) = parse_timestamp_secs(&created_at) else {
+            continue;
+        };
+        if mtype == "OUT" {
+            let office = destination.trim().to_string();
+            if !office.is_empty() {
+                open_trip.insert(doc_id, (office, ts));
+            }
+        } else if mtype == "IN" {
+            if let Some((out_office, out_ts)) = open_trip.remove(&doc_id) {
+                let in_date = created_at.get(0..10).unwrap_or("");
+                if in_date >= from_val && in_date <= to_val {
+                    let office = if out_office.is_empty() {
+                        origin.trim().to_string()
+                    } else {
+                        out_office
+                    };
+                    if !office.is_empty() {
+                        let days = ((ts - out_ts).max(0) as f64) / 86400.0;
+                        let entry = turnaround_map.entry(office).or_insert((0, 0, 0.0));
+                        entry.1 += 1;
+                        entry.2 += days;
+                    }
+                }
+            }
+        }
+    }
+
+    for doc in &documents_outside {
+        let office = doc.current_location_name.trim();
+        let label = if office.is_empty() {
+            "(Unspecified)".to_string()
+        } else {
+            office.to_string()
+        };
+        let entry = turnaround_map.entry(label).or_insert((0, 0, 0.0));
+        entry.0 += 1;
+    }
+
+    let mut turnaround_by_office: Vec<OfficeTurnaround> = turnaround_map
+        .into_iter()
+        .map(|(office, (holding_now, completed_trips, total_days))| OfficeTurnaround {
+            office,
+            holding_now,
+            avg_days_to_return: if completed_trips > 0 {
+                Some((total_days / completed_trips as f64 * 10.0).round() / 10.0)
+            } else {
+                None
+            },
+            completed_trips,
+        })
+        .collect();
+
+    turnaround_by_office.sort_by(|a, b| {
+        b.holding_now
+            .cmp(&a.holding_now)
+            .then_with(|| b.completed_trips.cmp(&a.completed_trips))
+            .then_with(|| a.office.cmp(&b.office))
+    });
+
     Ok(ReportsSummary {
         by_year,
         by_office,
@@ -504,12 +662,28 @@ pub fn get_reports_summary(
         documents_outside,
         outside_remarks,
         movements_in_range,
+        turnaround_by_office,
     })
 }
 
-fn query_buckets(conn: &Connection, sql: &str) -> Result<Vec<CountBucket>, DbError> {
+fn parse_timestamp_secs(raw: &str) -> Option<i64> {
+    if let Ok(dt) = DateTime::parse_from_rfc3339(raw) {
+        return Some(dt.timestamp());
+    }
+    if let Ok(ndt) = NaiveDateTime::parse_from_str(raw, "%Y-%m-%d %H:%M:%S") {
+        return Some(ndt.and_utc().timestamp());
+    }
+    None
+}
+
+fn query_buckets_in_range(
+    conn: &Connection,
+    sql: &str,
+    from_val: &str,
+    to_val: &str,
+) -> Result<Vec<CountBucket>, DbError> {
     let mut stmt = conn.prepare(sql)?;
-    let rows = stmt.query_map([], |row| {
+    let rows = stmt.query_map(params![from_val, to_val], |row| {
         Ok(CountBucket {
             label: row.get(0)?,
             count: row.get(1)?,
@@ -548,8 +722,22 @@ mod tests {
 
             assert!(authenticate_user(conn, "bac_admin", "WrongPass").is_err());
 
-            toggle_user_active(conn, &user.id, false, "System")?;
-            assert!(authenticate_user(conn, "bac_admin", "StrongPassword123").is_err());
+            // Last active admin cannot be deactivated
+            assert!(toggle_user_active(conn, &user.id, false, "System").is_err());
+
+            // A second account (employee) can be deactivated and then blocked from login
+            let staff = create_user(
+                conn,
+                CreateUserInput {
+                    username: "bac_staff".to_string(),
+                    full_name: "BAC Staff".to_string(),
+                    role: "employee".to_string(),
+                    password: "StaffPassword123".to_string(),
+                    actor: Some("System".to_string()),
+                },
+            )?;
+            toggle_user_active(conn, &staff.id, false, "System")?;
+            assert!(authenticate_user(conn, "bac_staff", "StaffPassword123").is_err());
 
             Ok(())
         })

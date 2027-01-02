@@ -1,7 +1,6 @@
 import { useMemo, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import type { CountBucket, OfficeMonthBucket } from "@/types/admin";
-import type { MovementHistoryItem } from "@/types/documents";
 
 // ============================================================================
 // Shared Palette & SVG Geometry Helpers (Obsidian + Royal Blue + Silver)
@@ -47,14 +46,12 @@ function formatMonthKey(year: number, month: number): string {
   return `${year}-${String(month).padStart(2, "0")}`;
 }
 
-function formatMonthLabel(year: number, month: number): string {
-  const m = MONTH_SHORT[Math.max(0, Math.min(11, month - 1))] ?? `M${month}`;
-  return `${m} ${year}`;
+function formatMonthName(month: number): string {
+  return MONTH_SHORT[Math.max(0, Math.min(11, month - 1))] ?? `M${month}`;
 }
 
-function formatMonthShort(year: number, month: number): string {
-  const m = MONTH_SHORT[Math.max(0, Math.min(11, month - 1))] ?? `M${month}`;
-  return `${m} '${String(year).slice(-2)}`;
+function formatMonthLabel(year: number, month: number): string {
+  return `${formatMonthName(month)} ${year}`;
 }
 
 function formatPct(value: number, total: number): string {
@@ -157,104 +154,37 @@ function describeDonutArc(
   ].join(" ");
 }
 
-interface TimelineBucket {
-  key: string;
-  label: string;
-  inCount: number;
-  outCount: number;
-  total: number;
-}
-
-function groupMovementsTimeline(movements: MovementHistoryItem[]): {
-  buckets: TimelineBucket[];
-  mode: "hourly" | "daily";
-} {
-  if (movements.length === 0) return { buckets: [], mode: "daily" };
-
-  const parsed = movements
-    .map((m) => ({ m, d: new Date(m.createdAt) }))
-    .filter((x) => !Number.isNaN(x.d.getTime()))
-    .sort((a, b) => a.d.getTime() - b.d.getTime());
-
-  if (parsed.length === 0) return { buckets: [], mode: "daily" };
-
-  const daySet = new Set(
-    parsed.map(
-      ({ d }) =>
-        `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
-    )
-  );
-  const groupByHour = daySet.size === 1;
-  const map = new Map<string, TimelineBucket>();
-
-  for (const { m, d } of parsed) {
-    let key: string;
-    let label: string;
-    if (groupByHour) {
-      const hr = d.getHours();
-      key = `${String(hr).padStart(2, "0")}:00`;
-      const h12 = hr % 12 || 12;
-      label = `${h12} ${hr < 12 ? "AM" : "PM"}`;
-    } else {
-      key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-      label = d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-    }
-
-    const bucket = map.get(key) ?? {
-      key,
-      label,
-      inCount: 0,
-      outCount: 0,
-      total: 0,
-    };
-    const t = m.movementType.toUpperCase();
-    if (t === "IN") bucket.inCount += 1;
-    else if (t === "OUT") bucket.outCount += 1;
-    bucket.total += 1;
-    map.set(key, bucket);
-  }
-
-  return {
-    buckets: Array.from(map.values()).slice(-10),
-    mode: groupByHour ? "hourly" : "daily",
-  };
-}
-
 // ============================================================================
-// 1. TOP FULL-WIDTH: PRs by Requesting Office & Month
+// 1. LEFT FULL-HEIGHT: PRs by Requesting Office
 // ============================================================================
 
-export function OfficeMonthlyReportCard({
+export function PrsByOfficeCard({
   byOfficeMonth,
   byOffice,
+  selectedMonth,
+  selectedOffice,
+  onSelectOffice,
+  onClearMonth,
 }: {
   byOfficeMonth: OfficeMonthBucket[];
   byOffice: CountBucket[];
+  selectedMonth: string;
+  selectedOffice: string | null;
+  onSelectOffice: (office: string | null) => void;
+  onClearMonth: () => void;
 }) {
-  const [selectedMonth, setSelectedMonth] = useState<string>("ALL");
-  const [selectedOffice, setSelectedOffice] = useState<string | null>(null);
-  const [hoveredMonthIdx, setHoveredMonthIdx] = useState<number | null>(null);
   const [showAllOffices, setShowAllOffices] = useState(false);
 
-  const availableMonths = useMemo(() => {
-    const map = new Map<
-      string,
-      { key: string; year: number; month: number; label: string; short: string }
-    >();
-    for (const row of byOfficeMonth) {
-      const key = formatMonthKey(row.year, row.month);
-      if (!map.has(key)) {
-        map.set(key, {
-          key,
-          year: row.year,
-          month: row.month,
-          label: formatMonthLabel(row.year, row.month),
-          short: formatMonthShort(row.year, row.month),
-        });
-      }
+  const activeMonthLabel = useMemo(() => {
+    if (selectedMonth === "ALL") return "All Months";
+    const [yStr, mStr] = selectedMonth.split("-");
+    const y = Number(yStr);
+    const m = Number(mStr);
+    if (!Number.isNaN(y) && !Number.isNaN(m)) {
+      return formatMonthName(m);
     }
-    return Array.from(map.values()).sort((a, b) => a.key.localeCompare(b.key));
-  }, [byOfficeMonth]);
+    return selectedMonth;
+  }, [selectedMonth]);
 
   const officeRows = useMemo(() => {
     if (byOfficeMonth.length === 0) {
@@ -276,7 +206,175 @@ export function OfficeMonthlyReportCard({
     [officeRows]
   );
   const maxOfficeCount = Math.max(1, ...officeRows.map((r) => r.count));
-  const visibleOffices = showAllOffices ? officeRows : officeRows.slice(0, 5);
+  const visibleOffices = showAllOffices ? officeRows : officeRows.slice(0, 10);
+
+  return (
+    <div className="dt-analytics-card flex h-full flex-col p-6">
+      {/* Header */}
+      <div className="flex flex-wrap items-start justify-between gap-3 pb-4">
+        <div>
+          <h3 className="text-[15px] font-semibold tracking-tight text-white">
+            PRs by Requesting Office
+          </h3>
+          <p className="mt-0.5 text-xs text-[#7c93b8]">
+            {activeMonthLabel} · {officeTotal}{" "}
+            {officeTotal === 1 ? "PR" : "PRs"} across {officeRows.length}{" "}
+            {officeRows.length === 1 ? "office" : "offices"}
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {selectedMonth !== "ALL" && (
+            <button
+              type="button"
+              onClick={onClearMonth}
+              className="rounded-lg border border-blue-400/35 bg-blue-500/20 px-2.5 py-1 text-[11px] font-semibold text-blue-200 transition hover:bg-blue-500/30"
+            >
+              {activeMonthLabel} ×
+            </button>
+          )}
+          {selectedOffice && (
+            <button
+              type="button"
+              onClick={() => onSelectOffice(null)}
+              className="rounded-lg border border-blue-400/35 bg-blue-500/20 px-2.5 py-1 text-[11px] font-semibold text-blue-200 transition hover:bg-blue-500/30"
+            >
+              {selectedOffice} ×
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div className="flex flex-1 flex-col border-t border-white/[0.06] pt-4">
+        <div className="mb-3 flex items-center justify-between">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-[#7c93b8]">
+            By Office
+          </span>
+          <span className="text-[11px] font-medium text-[#647b9e] tabular-nums">
+            {officeTotal} total
+          </span>
+        </div>
+
+        {officeRows.length === 0 ? (
+          <div className="flex flex-1 items-center justify-center py-12 text-xs text-[#647b9e]">
+            No PR records for this period.
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {visibleOffices.map((row) => {
+              const widthPct = Math.max(
+                6,
+                Math.round((row.count / maxOfficeCount) * 100)
+              );
+              const isSelected = selectedOffice === row.label;
+              const isDimmed = selectedOffice !== null && !isSelected;
+              const isUnspecified = row.label
+                .toLowerCase()
+                .includes("unspecified");
+
+              return (
+                <button
+                  key={row.label}
+                  type="button"
+                  onClick={() =>
+                    onSelectOffice(isSelected ? null : row.label)
+                  }
+                  className={`group w-full rounded-xl px-2.5 py-2 text-left transition-all ${
+                    isSelected
+                      ? "bg-blue-500/15 ring-1 ring-blue-400/40"
+                      : "hover:bg-white/[0.04]"
+                  }`}
+                  style={{ opacity: isDimmed ? 0.4 : 1 }}
+                >
+                  <div className="mb-1.5 flex items-center justify-between gap-2 text-xs">
+                    <span
+                      className={`truncate font-medium ${
+                        isUnspecified
+                          ? "italic text-[#8ea4c8]"
+                          : "text-slate-100"
+                      }`}
+                      title={row.label}
+                    >
+                      {row.label}
+                    </span>
+                    <div className="flex shrink-0 items-center gap-2.5 tabular-nums">
+                      <span className="text-[11px] text-[#7c93b8]">
+                        {formatPct(row.count, officeTotal)}
+                      </span>
+                      <span className="min-w-[18px] text-right text-xs font-bold text-white">
+                        {row.count}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-white/[0.06]">
+                    <div
+                      className="h-full rounded-full transition-all duration-500 ease-out"
+                      style={{
+                        width: `${widthPct}%`,
+                        background: isUnspecified
+                          ? "linear-gradient(90deg, #475569 0%, #94a3b8 100%)"
+                          : "linear-gradient(90deg, #1a6df5 0%, #60a5fa 100%)",
+                      }}
+                    />
+                  </div>
+                </button>
+              );
+            })}
+
+            {officeRows.length > 10 && (
+              <button
+                type="button"
+                onClick={() => setShowAllOffices((p) => !p)}
+                className="w-full rounded-lg border border-white/[0.08] py-1.5 text-[11px] font-semibold text-blue-300 transition hover:bg-white/[0.04]"
+              >
+                {showAllOffices
+                  ? "Show top 10 offices"
+                  : `Show all ${officeRows.length} offices`}
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ============================================================================
+// 2. TOP-RIGHT: PRs by Month
+// ============================================================================
+
+export function PrsByMonthCard({
+  byOfficeMonth,
+  selectedMonth,
+  selectedOffice,
+  onSelectMonth,
+}: {
+  byOfficeMonth: OfficeMonthBucket[];
+  selectedMonth: string;
+  selectedOffice: string | null;
+  onSelectMonth: (monthKey: string) => void;
+}) {
+  const [hoveredMonthIdx, setHoveredMonthIdx] = useState<number | null>(null);
+
+  const availableMonths = useMemo(() => {
+    const map = new Map<
+      string,
+      { key: string; year: number; month: number; label: string; short: string }
+    >();
+    for (const row of byOfficeMonth) {
+      const key = formatMonthKey(row.year, row.month);
+      if (!map.has(key)) {
+        map.set(key, {
+          key,
+          year: row.year,
+          month: row.month,
+          label: formatMonthLabel(row.year, row.month),
+          short: formatMonthName(row.month),
+        });
+      }
+    }
+    return Array.from(map.values()).sort((a, b) => a.key.localeCompare(b.key));
+  }, [byOfficeMonth]);
 
   const monthlySeries = useMemo(() => {
     return availableMonths.map((m) => {
@@ -301,13 +399,12 @@ export function OfficeMonthlyReportCard({
     [monthlySeries]
   );
 
-  // Full-width proportions so gridlines span edge-to-edge cleanly
-  const mW = 620;
-  const mH = 210;
-  const padL = 30;
-  const padR = 14;
-  const padT = 24;
-  const padB = 30;
+  const mW = 560;
+  const mH = 200;
+  const padL = 28;
+  const padR = 12;
+  const padT = 22;
+  const padB = 28;
   const plotW = mW - padL - padR;
   const plotH = mH - padT - padB;
   const baseY = padT + plotH;
@@ -318,7 +415,6 @@ export function OfficeMonthlyReportCard({
     const barW = Math.min(34, Math.max(16, slotW * 0.22));
     return monthlySeries.map((m, idx) => {
       const cx = padL + slotW * idx + slotW / 2;
-      // 100% accurate to Y-axis scale
       const barH = m.count > 0 ? (m.count / monthScaleMax) * plotH : 0;
       return {
         ...m,
@@ -337,505 +433,92 @@ export function OfficeMonthlyReportCard({
     return { line, area };
   }, [monthPts, baseY]);
 
-  const activeMonthLabel =
-    selectedMonth === "ALL"
-      ? "All Months"
-      : availableMonths.find((m) => m.key === selectedMonth)?.label ??
-        selectedMonth;
-
   return (
-    <div className="dt-analytics-card p-6">
+    <div className="dt-analytics-card flex shrink-0 flex-col justify-between p-6">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pb-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-3">
         <div>
           <h3 className="text-[15px] font-semibold tracking-tight text-white">
-            PRs by Requesting Office &amp; Month
+            PRs by Month
           </h3>
           <p className="mt-0.5 text-xs text-[#7c93b8]">
-            {activeMonthLabel} · {officeTotal}{" "}
-            {officeTotal === 1 ? "PR" : "PRs"} across {officeRows.length}{" "}
-            {officeRows.length === 1 ? "office" : "offices"}
+            {hoveredMonthIdx !== null && monthPts[hoveredMonthIdx]
+              ? `${monthPts[hoveredMonthIdx].short}: ${monthPts[hoveredMonthIdx].count} ${
+                  monthPts[hoveredMonthIdx].count === 1 ? "PR" : "PRs"
+                }`
+              : selectedOffice
+                ? `Filtered by ${selectedOffice}`
+                : "Monthly PR volume"}
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          {selectedOffice && (
-            <button
-              type="button"
-              onClick={() => setSelectedOffice(null)}
-              className="rounded-lg border border-blue-400/35 bg-blue-500/20 px-2.5 py-1 text-[11px] font-semibold text-blue-200 transition hover:bg-blue-500/30"
-            >
-              {selectedOffice} ×
-            </button>
-          )}
-
-          <div className="relative">
-            <select
-              aria-label="Filter PRs by month"
-              value={selectedMonth}
-              onChange={(e) => setSelectedMonth(e.target.value)}
-              className="appearance-none rounded-lg border border-blue-400/25 bg-[#0b152a] py-1.5 pr-8 pl-3 text-xs font-semibold text-slate-100 transition hover:border-blue-400/45 focus:border-blue-400"
-            >
-              <option value="ALL" className="bg-[#0b152a] text-slate-100">
-                All Months
+        <div className="relative">
+          <select
+            aria-label="Filter PRs by month"
+            value={selectedMonth}
+            onChange={(e) => onSelectMonth(e.target.value)}
+            className="appearance-none rounded-lg border border-blue-400/25 bg-[#0b152a] py-1.5 pr-8 pl-3 text-xs font-semibold text-slate-100 transition hover:border-blue-400/45 focus:border-blue-400"
+          >
+            <option value="ALL" className="bg-[#0b152a] text-slate-100">
+              All Months
+            </option>
+            {availableMonths.map((m) => (
+              <option
+                key={m.key}
+                value={m.key}
+                className="bg-[#0b152a] text-slate-100"
+              >
+                {m.short}
               </option>
-              {availableMonths.map((m) => (
-                <option
-                  key={m.key}
-                  value={m.key}
-                  className="bg-[#0b152a] text-slate-100"
-                >
-                  {m.label}
-                </option>
-              ))}
-            </select>
-            <ChevronDown className="pointer-events-none absolute top-1/2 right-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[#7c93b8]" />
-          </div>
+            ))}
+          </select>
+          <ChevronDown className="pointer-events-none absolute top-1/2 right-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[#7c93b8]" />
         </div>
       </div>
 
-      {/* Split Content */}
-      <div className="grid gap-8 border-t border-white/[0.06] pt-5 lg:grid-cols-12">
-        {/* Left: By Office */}
-        <div className="flex flex-col justify-between lg:col-span-6">
-          <div className="mb-3 flex items-center justify-between">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#7c93b8]">
-              By Office
-            </span>
-            <span className="text-[11px] font-medium text-[#647b9e] tabular-nums">
-              {officeTotal} total
-            </span>
-          </div>
-
-          {officeRows.length === 0 ? (
-            <div className="flex h-44 items-center justify-center text-xs text-[#647b9e]">
-              No PR records for this period.
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {visibleOffices.map((row) => {
-                const widthPct = Math.max(
-                  6,
-                  Math.round((row.count / maxOfficeCount) * 100)
-                );
-                const isSelected = selectedOffice === row.label;
-                const isDimmed = selectedOffice !== null && !isSelected;
-                const isUnspecified = row.label
-                  .toLowerCase()
-                  .includes("unspecified");
-
-                return (
-                  <button
-                    key={row.label}
-                    type="button"
-                    onClick={() =>
-                      setSelectedOffice((prev) =>
-                        prev === row.label ? null : row.label
-                      )
-                    }
-                    className={`group w-full rounded-xl px-2.5 py-2 text-left transition-all ${
-                      isSelected
-                        ? "bg-blue-500/15 ring-1 ring-blue-400/40"
-                        : "hover:bg-white/[0.04]"
-                    }`}
-                    style={{ opacity: isDimmed ? 0.4 : 1 }}
-                  >
-                    <div className="mb-1.5 flex items-center justify-between gap-2 text-xs">
-                      <span
-                        className={`truncate font-medium ${
-                          isUnspecified
-                            ? "italic text-[#8ea4c8]"
-                            : "text-slate-100"
-                        }`}
-                        title={row.label}
-                      >
-                        {row.label}
-                      </span>
-                      <div className="flex shrink-0 items-center gap-2.5 tabular-nums">
-                        <span className="text-[11px] text-[#7c93b8]">
-                          {formatPct(row.count, officeTotal)}
-                        </span>
-                        <span className="min-w-[18px] text-right text-xs font-bold text-white">
-                          {row.count}
-                        </span>
-                      </div>
-                    </div>
-                    <div className="h-2 w-full overflow-hidden rounded-full bg-white/[0.06]">
-                      <div
-                        className="h-full rounded-full transition-all duration-500 ease-out"
-                        style={{
-                          width: `${widthPct}%`,
-                          background: isUnspecified
-                            ? "linear-gradient(90deg, #475569 0%, #94a3b8 100%)"
-                            : "linear-gradient(90deg, #1a6df5 0%, #60a5fa 100%)",
-                        }}
-                      />
-                    </div>
-                  </button>
-                );
-              })}
-
-              {officeRows.length > 5 && (
-                <button
-                  type="button"
-                  onClick={() => setShowAllOffices((p) => !p)}
-                  className="w-full rounded-lg border border-white/[0.08] py-1.5 text-[11px] font-semibold text-blue-300 transition hover:bg-white/[0.04]"
-                >
-                  {showAllOffices
-                    ? "Show top 5 offices"
-                    : `Show all ${officeRows.length} offices`}
-                </button>
-              )}
-            </div>
-          )}
-        </div>
-
-        {/* Right: By Month */}
-        <div className="flex flex-col justify-between border-t border-white/[0.06] pt-5 lg:col-span-6 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-7">
-          <div className="mb-2 flex items-center justify-between">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#7c93b8]">
-              By Month {selectedOffice ? `· ${selectedOffice}` : ""}
-            </span>
-            {hoveredMonthIdx !== null && monthPts[hoveredMonthIdx] && (
-              <span className="text-[11px] font-semibold text-blue-300 tabular-nums">
-                {monthPts[hoveredMonthIdx].label}:{" "}
-                {monthPts[hoveredMonthIdx].count} PRs
-              </span>
-            )}
-          </div>
-
-          {monthPts.length === 0 ? (
-            <div className="flex h-48 items-center justify-center text-xs text-[#647b9e]">
-              No monthly PR data yet.
-            </div>
-          ) : (
-            <svg
-              viewBox={`0 0 ${mW} ${mH}`}
-              className="h-52 w-full"
-              role="img"
-              aria-label="PRs per month chart"
-            >
-              <defs>
-                <linearGradient id="dtMonthBar" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#60a5fa" />
-                  <stop offset="60%" stopColor="#1a6df5" />
-                  <stop offset="100%" stopColor="#123072" stopOpacity="0.85" />
-                </linearGradient>
-                <linearGradient
-                  id="dtMonthBarSilver"
-                  x1="0"
-                  y1="0"
-                  x2="0"
-                  y2="1"
-                >
-                  <stop offset="0%" stopColor="#ffffff" />
-                  <stop offset="65%" stopColor="#cbd5e1" />
-                  <stop offset="100%" stopColor="#64748b" stopOpacity="0.85" />
-                </linearGradient>
-                <linearGradient id="dtMonthArea" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.22" />
-                  <stop offset="100%" stopColor="#0a1936" stopOpacity="0.0" />
-                </linearGradient>
-              </defs>
-
-              {/* Horizontal Gridlines */}
-              {monthTicks.map((tick) => {
-                const y = baseY - (tick / monthScaleMax) * plotH;
-                return (
-                  <g key={tick}>
-                    <line
-                      x1={padL}
-                      y1={y}
-                      x2={mW - padR}
-                      y2={y}
-                      stroke="rgba(148, 163, 184, 0.12)"
-                    />
-                    <text
-                      x={padL - 8}
-                      y={y + 3.5}
-                      textAnchor="end"
-                      className="fill-[#647b9e] text-[10.5px] tabular-nums"
-                    >
-                      {tick}
-                    </text>
-                  </g>
-                );
-              })}
-
-              {/* Smooth trend area when 2+ months */}
-              {monthPts.length >= 2 && (
-                <>
-                  <path d={monthAreaPath.area} fill="url(#dtMonthArea)" />
-                  <path
-                    d={monthAreaPath.line}
-                    fill="none"
-                    stroke="#60a5fa"
-                    strokeWidth="1.75"
-                    strokeOpacity="0.65"
-                  />
-                </>
-              )}
-
-              {/* Rounded-top Vertical Bars */}
-              {monthPts.map((pt, idx) => {
-                const isSelected = selectedMonth === pt.key;
-                const isHovered = hoveredMonthIdx === idx;
-                const isDimmed =
-                  selectedMonth !== "ALL" && !isSelected && !isHovered;
-
-                return (
-                  <g
-                    key={pt.key}
-                    onMouseEnter={() => setHoveredMonthIdx(idx)}
-                    onMouseLeave={() => setHoveredMonthIdx(null)}
-                    onClick={() =>
-                      setSelectedMonth((prev) =>
-                        prev === pt.key ? "ALL" : pt.key
-                      )
-                    }
-                    className="cursor-pointer"
-                    style={{
-                      opacity: isDimmed ? 0.4 : 1,
-                      transition: "opacity 160ms ease",
-                    }}
-                  >
-                    <rect
-                      x={pt.cx - pt.barW / 2 - 12}
-                      y={padT}
-                      width={pt.barW + 24}
-                      height={plotH}
-                      rx={10}
-                      fill={
-                        isHovered || isSelected
-                          ? "rgba(59, 130, 246, 0.1)"
-                          : "transparent"
-                      }
-                    />
-
-                    {/* Exact Value Label */}
-                    <text
-                      x={pt.cx}
-                      y={pt.y - 8}
-                      textAnchor="middle"
-                      className={`text-[11px] font-bold tabular-nums ${
-                        isSelected || isHovered
-                          ? "fill-white"
-                          : "fill-blue-300"
-                      }`}
-                    >
-                      {pt.count}
-                    </text>
-
-                    {/* Clean Rounded-Top Column */}
-                    {pt.barH > 0 && (
-                      <path
-                        d={roundedTopBarPath(
-                          pt.cx - pt.barW / 2,
-                          pt.y,
-                          pt.barW,
-                          pt.barH,
-                          7
-                        )}
-                        fill={
-                          isSelected
-                            ? "url(#dtMonthBarSilver)"
-                            : "url(#dtMonthBar)"
-                        }
-                        style={{
-                          filter:
-                            isHovered || isSelected
-                              ? "drop-shadow(0 0 10px rgba(96, 165, 250, 0.55))"
-                              : undefined,
-                        }}
-                      />
-                    )}
-
-                    <text
-                      x={pt.cx}
-                      y={mH - 8}
-                      textAnchor="middle"
-                      className={`text-[10.5px] font-medium ${
-                        isSelected || isHovered
-                          ? "fill-white"
-                          : "fill-[#7c93b8]"
-                      }`}
-                    >
-                      {pt.short}
-                    </text>
-                  </g>
-                );
-              })}
-            </svg>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// ============================================================================
-// 2. BOTTOM-LEFT: Movement Activity (IN vs OUT) — Paired Bars + Spline
-// ============================================================================
-
-export function ComboBarSplineCard({
-  movements,
-}: {
-  movements: MovementHistoryItem[];
-}) {
-  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
-
-  const { buckets, mode } = useMemo(
-    () => groupMovementsTimeline(movements),
-    [movements]
-  );
-
-  const totalIn = useMemo(
-    () => movements.filter((m) => m.movementType.toUpperCase() === "IN").length,
-    [movements]
-  );
-  const totalOut = useMemo(
-    () =>
-      movements.filter((m) => m.movementType.toUpperCase() === "OUT").length,
-    [movements]
-  );
-
-  // Wider viewBox matching 7/12 container so gridlines span cleanly edge-to-edge
-  const w = 720;
-  const h = 228;
-  const padL = 32;
-  const padR = 16;
-  const padT = 24;
-  const padB = 32;
-  const plotW = w - padL - padR;
-  const plotH = h - padT - padB;
-  const baseY = padT + plotH;
-
-  const { max: scaleMax, ticks: yTicks } = useMemo(
-    () =>
-      buildNiceTicks(
-        Math.max(1, ...buckets.map((b) => Math.max(b.inCount, b.outCount)))
-      ),
-    [buckets]
-  );
-
-  const geometry = useMemo(() => {
-    if (buckets.length === 0) return { bars: [], lineIn: "", lineOut: "" };
-    const slotW = plotW / buckets.length;
-    const barW = Math.min(22, Math.max(12, slotW * 0.14));
-    const gap = Math.min(10, barW * 0.45);
-
-    const bars = buckets.map((b, idx) => {
-      const centerX = padL + slotW * idx + slotW / 2;
-      const inX = centerX - barW - gap / 2;
-      const outX = centerX + gap / 2;
-
-      // Exact Y-axis proportional heights
-      const inH = b.inCount > 0 ? (b.inCount / scaleMax) * plotH : 0;
-      const outH = b.outCount > 0 ? (b.outCount / scaleMax) * plotH : 0;
-
-      const inY = baseY - inH;
-      const outY = baseY - outH;
-
-      return {
-        ...b,
-        centerX,
-        inX,
-        outX,
-        barW,
-        inH,
-        outH,
-        inY,
-        outY,
-        dotIn: { x: inX + barW / 2, y: inY },
-        dotOut: { x: outX + barW / 2, y: outY },
-      };
-    });
-
-    const nonZeroIn = bars.filter((b) => b.inCount > 0).map((b) => b.dotIn);
-    const nonZeroOut = bars.filter((b) => b.outCount > 0).map((b) => b.dotOut);
-
-    return {
-      bars,
-      lineIn: nonZeroIn.length >= 2 ? buildSmoothPath(nonZeroIn) : "",
-      lineOut: nonZeroOut.length >= 2 ? buildSmoothPath(nonZeroOut) : "",
-    };
-  }, [buckets, padL, plotH, plotW, baseY, scaleMax]);
-
-  const activeBar =
-    hoveredIdx !== null && geometry.bars[hoveredIdx]
-      ? geometry.bars[hoveredIdx]
-      : null;
-
-  return (
-    <div className="dt-analytics-card flex h-full flex-col justify-between p-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h3 className="text-[15px] font-semibold tracking-tight text-white">
-            Movement Activity ({mode === "hourly" ? "Hourly" : "Daily"})
-          </h3>
-          <p className="mt-0.5 text-xs text-[#7c93b8]">
-            {activeBar
-              ? `${activeBar.label} · IN: ${activeBar.inCount} · OUT: ${activeBar.outCount}`
-              : "IN vs OUT document flow"}
-          </p>
-        </div>
-
-        {/* Clean Pill Legend */}
-        <div className="flex items-center gap-4">
-          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-200 tabular-nums">
-            <span
-              className="h-2.5 w-4 rounded-full"
-              style={{
-                background: "linear-gradient(90deg, #ffffff 0%, #94a3b8 100%)",
-              }}
-            />
-            IN · {totalIn}
-          </span>
-          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-200 tabular-nums">
-            <span
-              className="h-2.5 w-4 rounded-full"
-              style={{
-                background: "linear-gradient(90deg, #60a5fa 0%, #1a6df5 100%)",
-              }}
-            />
-            OUT · {totalOut}
-          </span>
-        </div>
-      </div>
-
-      {buckets.length === 0 ? (
-        <div className="flex h-56 items-center justify-center text-xs text-[#647b9e]">
-          No movements recorded in the selected date range.
+      {monthPts.length === 0 ? (
+        <div className="flex h-48 items-center justify-center text-xs text-[#647b9e]">
+          No monthly PR data yet.
         </div>
       ) : (
         <svg
-          viewBox={`0 0 ${w} ${h}`}
-          className="mt-3 h-56 w-full"
+          viewBox={`0 0 ${mW} ${mH}`}
+          className="h-52 w-full shrink-0"
           role="img"
-          aria-label="Movement activity IN vs OUT chart"
+          aria-label="PRs per month chart"
         >
           <defs>
-            <linearGradient id="dtBarSilver" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#ffffff" />
-              <stop offset="60%" stopColor="#cbd5e1" />
-              <stop offset="100%" stopColor="#475569" stopOpacity="0.8" />
-            </linearGradient>
-            <linearGradient id="dtBarBlue" x1="0" y1="0" x2="0" y2="1">
+            <linearGradient id="dtMonthBar" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#60a5fa" />
-              <stop offset="55%" stopColor="#1a6df5" />
-              <stop offset="100%" stopColor="#102b6b" stopOpacity="0.85" />
+              <stop offset="60%" stopColor="#1a6df5" />
+              <stop offset="100%" stopColor="#123072" stopOpacity="0.85" />
+            </linearGradient>
+            <linearGradient
+              id="dtMonthBarSilver"
+              x1="0"
+              y1="0"
+              x2="0"
+              y2="1"
+            >
+              <stop offset="0%" stopColor="#ffffff" />
+              <stop offset="65%" stopColor="#cbd5e1" />
+              <stop offset="100%" stopColor="#64748b" stopOpacity="0.85" />
+            </linearGradient>
+            <linearGradient id="dtMonthArea" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.22" />
+              <stop offset="100%" stopColor="#0a1936" stopOpacity="0.0" />
             </linearGradient>
           </defs>
 
           {/* Horizontal Gridlines */}
-          {yTicks.map((tick) => {
-            const y = baseY - (tick / scaleMax) * plotH;
+          {monthTicks.map((tick) => {
+            const y = baseY - (tick / monthScaleMax) * plotH;
             return (
               <g key={tick}>
                 <line
                   x1={padL}
                   y1={y}
-                  x2={w - padR}
+                  x2={mW - padR}
                   y2={y}
                   stroke="rgba(148, 163, 184, 0.12)"
                 />
@@ -851,108 +534,103 @@ export function ComboBarSplineCard({
             );
           })}
 
-          {/* Smooth Spline Overlays */}
-          {geometry.lineIn && (
-            <path
-              d={geometry.lineIn}
-              fill="none"
-              stroke="#e2e8f0"
-              strokeOpacity="0.6"
-              strokeWidth="1.6"
-            />
-          )}
-          {geometry.lineOut && (
-            <path
-              d={geometry.lineOut}
-              fill="none"
-              stroke="#3b82f6"
-              strokeWidth="1.8"
-              style={{
-                filter: "drop-shadow(0 0 6px rgba(59, 130, 246, 0.6))",
-              }}
-            />
+          {/* Smooth trend area when 2+ months */}
+          {monthPts.length >= 2 && (
+            <>
+              <path d={monthAreaPath.area} fill="url(#dtMonthArea)" />
+              <path
+                d={monthAreaPath.line}
+                fill="none"
+                stroke="#60a5fa"
+                strokeWidth="1.75"
+                strokeOpacity="0.65"
+              />
+            </>
           )}
 
-          {/* Bars & Nodes */}
-          {geometry.bars.map((bar, idx) => {
-            const isHovered = hoveredIdx === idx;
-            const isDimmed = hoveredIdx !== null && !isHovered;
+          {/* Rounded-top Vertical Bars */}
+          {monthPts.map((pt, idx) => {
+            const isSelected = selectedMonth === pt.key;
+            const isHovered = hoveredMonthIdx === idx;
+            const isDimmed =
+              selectedMonth !== "ALL" && !isSelected && !isHovered;
+
             return (
               <g
-                key={bar.key}
-                onMouseEnter={() => setHoveredIdx(idx)}
-                onMouseLeave={() => setHoveredIdx(null)}
+                key={pt.key}
+                onMouseEnter={() => setHoveredMonthIdx(idx)}
+                onMouseLeave={() => setHoveredMonthIdx(null)}
+                onClick={() =>
+                  onSelectMonth(isSelected ? "ALL" : pt.key)
+                }
                 className="cursor-pointer"
                 style={{
-                  opacity: isDimmed ? 0.42 : 1,
+                  opacity: isDimmed ? 0.4 : 1,
                   transition: "opacity 160ms ease",
                 }}
               >
                 <rect
-                  x={bar.inX - 12}
+                  x={pt.cx - pt.barW / 2 - 12}
                   y={padT}
-                  width={bar.barW * 2 + 34}
+                  width={pt.barW + 24}
                   height={plotH}
                   rx={10}
-                  fill={isHovered ? "rgba(59, 130, 246, 0.09)" : "transparent"}
+                  fill={
+                    isHovered || isSelected
+                      ? "rgba(59, 130, 246, 0.1)"
+                      : "transparent"
+                  }
                 />
 
-                {bar.inH > 0 && (
-                  <>
-                    <path
-                      d={roundedTopBarPath(
-                        bar.inX,
-                        bar.inY,
-                        bar.barW,
-                        bar.inH,
-                        6
-                      )}
-                      fill="url(#dtBarSilver)"
-                    />
-                    <circle
-                      cx={bar.dotIn.x}
-                      cy={bar.dotIn.y}
-                      r={isHovered ? 3.5 : 2.5}
-                      fill="#ffffff"
-                    />
-                  </>
-                )}
+                {/* Exact Value Label */}
+                <text
+                  x={pt.cx}
+                  y={pt.y - 8}
+                  textAnchor="middle"
+                  className={`text-[11px] font-bold tabular-nums ${
+                    isSelected || isHovered
+                      ? "fill-white"
+                      : "fill-blue-300"
+                  }`}
+                >
+                  {pt.count}
+                </text>
 
-                {bar.outH > 0 && (
-                  <>
-                    <path
-                      d={roundedTopBarPath(
-                        bar.outX,
-                        bar.outY,
-                        bar.barW,
-                        bar.outH,
-                        6
-                      )}
-                      fill="url(#dtBarBlue)"
-                      style={{
-                        filter: isHovered
-                          ? "drop-shadow(0 0 10px rgba(59, 130, 246, 0.65))"
+                {/* Clean Rounded-Top Column */}
+                {pt.barH > 0 && (
+                  <path
+                    d={roundedTopBarPath(
+                      pt.cx - pt.barW / 2,
+                      pt.y,
+                      pt.barW,
+                      pt.barH,
+                      7
+                    )}
+                    fill={
+                      isSelected
+                        ? "url(#dtMonthBarSilver)"
+                        : "url(#dtMonthBar)"
+                    }
+                    style={{
+                      filter:
+                        isHovered || isSelected
+                          ? "drop-shadow(0 0 10px rgba(96, 165, 250, 0.55))"
                           : undefined,
-                      }}
-                    />
-                    <circle
-                      cx={bar.dotOut.x}
-                      cy={bar.dotOut.y}
-                      r={isHovered ? 3.8 : 2.6}
-                      fill="#60a5fa"
-                    />
-                  </>
+                    }}
+                  />
                 )}
 
                 <text
-                  x={bar.centerX}
-                  y={h - 9}
+                  x={pt.cx}
+                  y={mH - 8}
                   textAnchor="middle"
                   className={`text-[10.5px] font-medium ${
-                    isHovered ? "fill-white" : "fill-[#7c93b8]"
+                    isSelected || isHovered
+                      ? "fill-white"
+                      : "fill-[#7c93b8]"
                   }`}
                 >
-                  {bar.label}
+                  {pt.short}
                 </text>
               </g>
             );
@@ -964,23 +642,20 @@ export function ComboBarSplineCard({
 }
 
 // ============================================================================
-// 3. BOTTOM-RIGHT: Clean Segmented Donut (Status / Location)
+// 3. BOTTOM-RIGHT: Clean Segmented Donut (Documents by Status)
 // ============================================================================
 
 export function SteppedDonutChartCard({
   byStatus,
-  byLocation,
 }: {
   byStatus: CountBucket[];
-  byLocation: CountBucket[];
 }) {
-  const [mode, setMode] = useState<"status" | "location">("status");
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
 
-  const buckets = useMemo(() => {
-    const src = mode === "status" ? byStatus : byLocation;
-    return [...src].sort((a, b) => b.count - a.count);
-  }, [byStatus, byLocation, mode]);
+  const buckets = useMemo(
+    () => [...byStatus].sort((a, b) => b.count - a.count),
+    [byStatus]
+  );
 
   const total = useMemo(
     () => buckets.reduce((s, b) => s + b.count, 0),
@@ -1004,7 +679,7 @@ export function SteppedDonutChartCard({
 
       return {
         rawLabel: b.label,
-        label: mode === "status" ? formatStatusLabel(b.label) : b.label,
+        label: formatStatusLabel(b.label),
         count: b.count,
         grad,
         path: describeDonutArc(95, 95, innerR, outerR, startDeg, endDeg),
@@ -1018,61 +693,26 @@ export function SteppedDonutChartCard({
         ),
       };
     });
-  }, [buckets, total, mode]);
+  }, [buckets, total]);
 
   const active =
     hoveredIdx !== null && segments[hoveredIdx] ? segments[hoveredIdx] : null;
 
   return (
-    <div className="dt-analytics-card flex h-full flex-col justify-between p-6">
+    <div className="dt-analytics-card flex flex-1 flex-col justify-between p-6">
       <div className="flex items-center justify-between gap-2">
         <div>
           <h3 className="text-[15px] font-semibold tracking-tight text-white">
-            {mode === "status"
-              ? "Documents by Status"
-              : "Documents by Location"}
+            Documents by Status
           </h3>
           <p className="mt-0.5 text-xs text-[#7c93b8]">
-            {mode === "status"
-              ? "Current status breakdown"
-              : "Current location custody"}
+            Current status breakdown
           </p>
-        </div>
-
-        <div className="inline-flex shrink-0 rounded-lg border border-blue-400/20 bg-[#0b152a] p-0.5 text-[11px] font-semibold">
-          <button
-            type="button"
-            onClick={() => {
-              setMode("status");
-              setHoveredIdx(null);
-            }}
-            className={`rounded-md px-2.5 py-1 transition ${
-              mode === "status"
-                ? "bg-[#1a6df5] text-white shadow-[0_0_10px_rgba(26,109,245,0.45)]"
-                : "text-[#7c93b8] hover:text-slate-200"
-            }`}
-          >
-            Status
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setMode("location");
-              setHoveredIdx(null);
-            }}
-            className={`rounded-md px-2.5 py-1 transition ${
-              mode === "location"
-                ? "bg-[#1a6df5] text-white shadow-[0_0_10px_rgba(26,109,245,0.45)]"
-                : "text-[#7c93b8] hover:text-slate-200"
-            }`}
-          >
-            Location
-          </button>
         </div>
       </div>
 
       {segments.length === 0 ? (
-        <div className="flex h-56 items-center justify-center text-xs text-[#647b9e]">
+        <div className="flex h-48 items-center justify-center text-xs text-[#647b9e]">
           No records available yet.
         </div>
       ) : (

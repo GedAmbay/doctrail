@@ -8,8 +8,8 @@ use commands::admin::{
     add_bac_staff, create_app_location, create_manual_backup, create_user, delete_app_location,
     get_auto_backup_enabled, get_backups_directory, get_reports_summary, has_any_users,
     list_app_locations, list_audit_logs, list_bac_staff, list_backups, list_users, login_user,
-    remove_bac_staff, reset_user_password, restore_from_backup, set_auto_backup_enabled,
-    toggle_user_active,
+    prune_audit_logs, remove_bac_staff, reset_user_password, restore_from_backup,
+    set_auto_backup_enabled, toggle_user_active,
 };
 use commands::documents::{
     find_document_by_barcode, get_dashboard_summary, get_document_detail, list_archive_years,
@@ -40,6 +40,8 @@ pub fn run() {
     run_daily_auto_backup_if_needed(&database);
 
     tauri::Builder::default()
+        .plugin(tauri_plugin_process::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(database)
         .invoke_handler(tauri::generate_handler![
             get_app_status,
@@ -80,6 +82,7 @@ pub fn run() {
             toggle_user_active,
             reset_user_password,
             list_audit_logs,
+            prune_audit_logs,
             list_app_locations,
             create_app_location,
             delete_app_location,

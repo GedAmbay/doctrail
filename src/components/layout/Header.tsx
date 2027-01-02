@@ -102,6 +102,7 @@ export function Header({
       </div>
 
       <div className="flex items-center gap-2.5 pt-1">
+        <div id="dt-header-actions" className="flex items-center gap-2.5" />
         {isDashboard && (
           <div className="flex items-center gap-2.5">
             <button

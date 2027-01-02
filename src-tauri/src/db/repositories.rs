@@ -99,6 +99,8 @@ pub fn list_locations(conn: &Connection) -> Result<Vec<Location>, DbError> {
     Ok(locations)
 }
 
+const MAX_AUDIT_LOG_ROWS: i64 = 2000;
+
 pub fn append_audit_log(
     conn: &Connection,
     entity_type: &str,
@@ -120,6 +122,16 @@ pub fn append_audit_log(
             Utc::now().to_rfc3339()
         ],
     )?;
+
+    // Rolling retention cap: keep the latest 2,000 entries (< 1 MB) so storage never grows unbounded
+    let _ = conn.execute(
+        "DELETE FROM audit_logs
+         WHERE id NOT IN (
+             SELECT id FROM audit_logs ORDER BY created_at DESC LIMIT ?1
+         )",
+        params![MAX_AUDIT_LOG_ROWS],
+    );
+
     Ok(())
 }
 
